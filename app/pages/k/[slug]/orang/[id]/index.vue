@@ -1,0 +1,270 @@
+<template>
+  <main class="container page">
+    <NuxtLink
+      :to="`/k/${slug}`"
+      class="small back"
+    >‹ Kembali ke keluarga</NuxtLink>
+    <p
+      v-if="error"
+      class="alert"
+    >
+      Data belum bisa dimuat.
+    </p>
+    <p
+      v-else-if="data && !person"
+      class="alert"
+    >
+      Anggota keluarga tidak ditemukan.
+    </p>
+
+    <template v-else-if="person">
+      <section class="hero">
+        <PersonAvatar
+          :person="person"
+          size="lg"
+        />
+        <div>
+          <h1>
+            <span
+              v-if="person.isDeceased"
+              class="muted"
+            >{{ `${deceasedPrefix(person)} ` }}</span>{{ person.fullName }}
+          </h1>
+          <p
+            v-if="person.nickname"
+            class="muted"
+          >
+            “{{ person.nickname }}”
+          </p>
+          <p class="nasab">
+            {{ nasabChain(person, byId) }}
+          </p>
+          <p class="small muted">
+            {{ person.gender === 'L' ? 'Laki-laki' : 'Perempuan' }}
+            <template v-if="generation">
+              · Generasi ke-{{ generation }}
+            </template>
+            <template v-if="person.birthOrder">
+              · Anak ke-{{ person.birthOrder }}
+            </template>
+          </p>
+        </div>
+      </section>
+
+      <section
+        v-if="detail"
+        class="card stack"
+      >
+        <dl class="facts">
+          <template v-if="detail.birthDate || detail.birthPlace">
+            <dt>Lahir</dt>
+            <dd>{{ [detail.birthPlace, formatDate(detail.birthDate)].filter(Boolean).join(', ') }}</dd>
+          </template>
+          <template v-if="detail.isDeceased">
+            <dt>Wafat</dt>
+            <dd>{{ [detail.deathPlace, formatDate(detail.deathDate)].filter(Boolean).join(', ') || '—' }}</dd>
+          </template>
+        </dl>
+        <p
+          v-if="detail.bio"
+          class="bio"
+        >
+          {{ detail.bio }}
+        </p>
+        <p
+          v-if="!detail.birthDate && !detail.birthPlace && !detail.isDeceased && !detail.bio"
+          class="muted small"
+        >
+          Belum ada detail.
+        </p>
+      </section>
+      <p
+        v-else
+        class="alert alert-info small"
+      >
+        <NuxtLink :to="{ path: '/masuk', query: { redirect: route.fullPath } }">Masuk</NuxtLink> untuk melihat tanggal lahir, foto, dan catatan.
+      </p>
+
+      <h2>Orang tua</h2>
+      <ul class="list card">
+        <PersonRow
+          v-if="father"
+          :person="father"
+          :slug="slug"
+          :by-id="byId"
+          label="Ayah"
+        />
+        <li
+          v-else
+          class="empty muted small"
+        >
+          Ayah belum dicatat
+        </li>
+        <PersonRow
+          v-if="mother"
+          :person="mother"
+          :slug="slug"
+          :by-id="byId"
+          label="Ibu"
+        />
+        <li
+          v-else
+          class="empty muted small"
+        >
+          Ibu belum dicatat
+        </li>
+      </ul>
+
+      <template v-if="node && node.unions.length">
+        <h2>Pasangan &amp; anak</h2>
+        <div
+          v-for="(u, i) in node.unions"
+          :key="u.spouse?.id ?? `u${i}`"
+          class="card union"
+        >
+          <p class="union-head">
+            <template v-if="u.spouse">
+              <NuxtLink :to="`/k/${slug}/orang/${u.spouse.id}`"><strong>{{ u.spouse.fullName }}</strong></NuxtLink>
+              <span class="small muted"> · {{ person.gender === 'L' ? 'istri' : 'suami' }}{{ marriageLabel(u.marriageId) }}</span>
+            </template>
+            <span
+              v-else
+              class="muted"
+            >{{ person.gender === 'L' ? 'Ibu' : 'Ayah' }} belum dicatat</span>
+          </p>
+          <ul
+            v-if="u.children.length"
+            class="list"
+          >
+            <PersonRow
+              v-for="c in u.children"
+              :key="c.person.id"
+              :person="c.person"
+              :slug="slug"
+              :by-id="byId"
+              :label="c.person.birthOrder ? `Anak ke-${c.person.birthOrder}` : 'Anak'"
+            />
+          </ul>
+          <p
+            v-else
+            class="small muted"
+          >
+            Belum ada anak tercatat.
+          </p>
+          <NuxtLink
+            v-if="loggedIn && u.spouse"
+            class="btn add-child"
+            :to="{ path: `/k/${slug}/tambah`, query: person.gender === 'L' ? { fatherId: person.id, motherId: u.spouse.id } : { fatherId: u.spouse.id, motherId: person.id } }"
+          >
+            + Tambah anak
+          </NuxtLink>
+        </div>
+      </template>
+
+      <template v-if="siblings.full.length || siblings.half.length">
+        <h2>Saudara</h2>
+        <ul class="list card">
+          <PersonRow
+            v-for="s in siblings.full"
+            :key="s.id"
+            :person="s"
+            :slug="slug"
+            :by-id="byId"
+            label="Saudara kandung"
+          />
+          <PersonRow
+            v-for="s in siblings.half"
+            :key="s.id"
+            :person="s"
+            :slug="slug"
+            :by-id="byId"
+            label="Saudara se-ayah/se-ibu"
+          />
+        </ul>
+      </template>
+
+      <section
+        v-if="loggedIn"
+        class="actions"
+      >
+        <h2>Kelola</h2>
+        <div class="btn-row">
+          <NuxtLink
+            class="btn"
+            :to="`/k/${slug}/orang/${person.id}/ubah`"
+          >Ubah data</NuxtLink>
+          <NuxtLink
+            class="btn"
+            :to="{ path: `/k/${slug}/tambah`, query: { spouseOf: person.id, gender: person.gender === 'L' ? 'P' : 'L' } }"
+          >
+            + Tambah {{ person.gender === 'L' ? 'istri' : 'suami' }}
+          </NuxtLink>
+          <NuxtLink
+            v-if="!node?.unions.length"
+            class="btn"
+            :to="{ path: `/k/${slug}/tambah`, query: person.gender === 'L' ? { fatherId: person.id } : { motherId: person.id } }"
+          >
+            + Tambah anak
+          </NuxtLink>
+        </div>
+      </section>
+    </template>
+    <p
+      v-else
+      role="status"
+    >
+      Memuat profil keluarga…
+    </p>
+  </main>
+</template>
+
+<script setup lang="ts">
+import { isPrivatePerson, type PrivateMarriage } from '#shared/types/family'
+
+const route = useRoute()
+const slug = computed(() => String(route.params.slug))
+const id = computed(() => String(route.params.id))
+const { loggedIn } = useUserSession()
+const { data, error, persons, byId } = useFamily(slug)
+
+const person = computed(() => byId.value.get(id.value) ?? null)
+const detail = computed(() => (person.value && isPrivatePerson(person.value) ? person.value : null))
+const father = computed(() => (person.value?.fatherId ? byId.value.get(person.value.fatherId) : undefined))
+const mother = computed(() => (person.value?.motherId ? byId.value.get(person.value.motherId) : undefined))
+const node = computed(() => (person.value ? buildDescendantTree(person.value.id, persons.value, data.value?.marriages ?? [], 1) : null))
+const siblings = computed(() => (person.value ? siblingsOf(person.value, persons.value) : { full: [], half: [] }))
+const generation = computed(() => {
+  const root = data.value?.family.rootPersonId
+  return root && person.value ? generationOf(person.value.id, root, byId.value) : null
+})
+
+useHead(() => ({ title: person.value ? `${person.value.fullName} · Silsilahku` : 'Silsilahku' }))
+
+const STATUS: Record<string, string> = { married: '', divorced: ' (cerai)', widowed: ' (wafat)' }
+function marriageLabel(marriageId: string | null) {
+  const m = data.value?.marriages.find(x => x.id === marriageId) as PrivateMarriage | undefined
+  return m?.status ? STATUS[m.status] : ''
+}
+
+function formatDate(d: string | null) {
+  if (!d) return ''
+  return new Date(`${d}T00:00:00Z`).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
+}
+</script>
+
+<style scoped>
+.back { display: inline-flex; min-height: 44px; align-items: center; text-decoration: none; color: var(--text-muted); }
+.hero { display: flex; gap: 16px; align-items: flex-start; margin-bottom: 16px; }
+.hero h1 { margin-top: 4px; overflow-wrap: anywhere; }
+.hero p { margin: 2px 0; }
+.nasab { font-weight: 600; overflow-wrap: anywhere; }
+.facts { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 0; }
+.facts dt { font-weight: 600; }
+.facts dd { margin: 0; }
+.bio { white-space: pre-line; margin: 0; }
+.empty { padding: 12px 4px; }
+.union + .union { margin-top: 12px; }
+.union-head { margin: 0 0 4px; }
+.add-child { margin-top: 8px; }
+.actions { margin-top: 8px; }
+</style>

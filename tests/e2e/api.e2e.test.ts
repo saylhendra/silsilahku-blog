@@ -1,0 +1,157 @@
+import { execFileSync } from 'node:child_process'
+import { randomUUID } from 'node:crypto'
+import { beforeAll, describe, expect, it } from 'vitest'
+import type { FamilyPayload, PrivatePerson } from '../../shared/types/family'
+
+// Runs against the local dev server and the dummy seed only. Never point it at production.
+const BASE = process.env.E2E_BASE_URL ?? 'http://localhost:3000'
+const SLUG = 'keluarga-contoh'
+if (!/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(BASE)) throw new Error('E2E runs against localhost only')
+
+let cookie = ''
+const email = `e2e-${randomUUID().slice(0, 8)}@example.test`
+const password = `e2e-${randomUUID()}`
+
+async function call(path: string, init: RequestInit & { json?: unknown, auth?: boolean, origin?: string | null } = {}) {
+  const headers = new Headers(init.headers)
+  if (init.origin !== null) headers.set('Origin', init.origin ?? BASE)
+  if (init.auth !== false && cookie) headers.set('Cookie', cookie)
+  let body = init.body
+  if (init.json !== undefined) {
+    headers.set('Content-Type', 'application/json')
+    body = JSON.stringify(init.json)
+  }
+  const res = await fetch(`${BASE}${path}`, { ...init, headers, body, redirect: 'manual' })
+  const setCookie = res.headers.get('set-cookie')
+  if (init.auth !== false && setCookie?.startsWith('nuxt-auth-session=')) cookie = setCookie.split(';')[0]!
+  const text = await res.text()
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- test harness parses arbitrary JSON responses
+  let data: any = text
+  try {
+    data = JSON.parse(text)
+  }
+  catch { /* html */ }
+  return { status: res.status, data, headers: res.headers }
+}
+
+function createInvite(role: 'admin' | 'member') {
+  const out = execFileSync('node', ['scripts/create-invite.mjs', '--role', role, '--note', 'e2e'], { encoding: 'utf8' })
+  return out.trim().split('\n').at(-1)!.replace(/.*token=/, '')
+}
+
+const anon = { auth: false } as const
+let fam: FamilyPayload
+const idOf = (name: string) => fam.persons.find(p => p.fullName === name)!.id
+
+beforeAll(async () => {
+  const health = await call('/api/health', anon)
+  if (health.status !== 200) throw new Error(`Server not ready at ${BASE}`)
+  fam = (await call(`/api/v1/families/${SLUG}`, anon)).data
+  if (!fam?.family) throw new Error('Seed missing: run npm run db:seed')
+})
+
+describe('anonymous visitor', () => {
+  it('sees names and links but no private fields', () => {
+    expect(fam.detailed).toBe(false)
+    expect(fam.persons[0]).not.toHaveProperty('birthDate')
+    expect(fam.marriages[0]).not.toHaveProperty('status')
+  })
+
+  it('cannot write, read photos or the audit log', async () => {
+    expect((await call(`/api/v1/families/${SLUG}/persons`, { ...anon, method: 'POST', json: { fullName: 'X Y', gender: 'L' } })).status).toBe(401)
+    expect((await call(`/api/v1/persons/${fam.family.rootPersonId}/photo`, anon)).status).toBe(401)
+    expect((await call('/api/v1/admin/audit', anon)).status).toBe(401)
+  })
+
+  it('is blocked without a same-origin header', async () => {
+    expect((await call('/api/v1/auth/login', { ...anon, method: 'POST', origin: null, json: {} })).status).toBe(403)
+    expect((await call('/api/v1/auth/login', { ...anon, method: 'POST', origin: 'https://evil.example', json: {} })).status).toBe(403)
+  })
+
+  it('gets noindex and security headers on pages', async () => {
+    const res = await call(`/k/${SLUG}`, anon)
+    expect(res.status).toBe(200)
+    expect(res.headers.get('x-robots-tag')).toContain('noindex')
+    expect(res.headers.get('x-frame-options')).toBe('DENY')
+    expect(String(res.data)).toContain('Sastro Contoh')
+    expect(String(res.data)).not.toContain('1920-03-01')
+  })
+})
+
+describe('invite and member flows', () => {
+  it('registers once with an invite and rejects reuse', async () => {
+    const token = createInvite('admin')
+    const first = await call('/api/v1/auth/register', { method: 'POST', json: { token, name: 'Admin E2E', email, password } })
+    expect(first.status).toBe(200)
+    const reuse = await call('/api/v1/auth/register', { auth: false, method: 'POST', json: { token, name: 'Lain', email: `x-${email}`, password } })
+    expect(reuse.status).toBe(400)
+  })
+
+  it('sees private fields after login', async () => {
+    const res = await call(`/api/v1/families/${SLUG}`)
+    expect(res.data.detailed).toBe(true)
+    const root = res.data.persons.find((p: PrivatePerson) => p.id === res.data.family.rootPersonId)
+    expect(root.birthDate).toBe('1920-03-01')
+  })
+
+  it('creates a child, a spouse with marriage, and enforces data rules', async () => {
+    const root = fam.family.rootPersonId!
+    const wife = idOf('Painem Contoh')
+    const child = await call(`/api/v1/families/${SLUG}/persons`, { method: 'POST', json: { fullName: 'Anak E2E', gender: 'P', fatherId: root, motherId: wife } })
+    expect(child.status).toBe(201)
+    const childId = child.data.data.id
+
+    expect((await call(`/api/v1/families/${SLUG}/persons`, { method: 'POST', json: { fullName: 'Salah', gender: 'L', fatherId: wife } })).status).toBe(422)
+    expect((await call(`/api/v1/persons/${root}`, { method: 'PATCH', json: { fatherId: childId } })).status).toBe(422)
+    expect((await call(`/api/v1/persons/${root}`, { method: 'PATCH', json: { fatherId: root } })).status).toBe(422)
+    expect((await call(`/api/v1/persons/${root}`, { method: 'PATCH', json: { gender: 'P' } })).status).toBe(422)
+    expect((await call(`/api/v1/persons/${idOf('Zahra Fiktif')}`, { method: 'PATCH', json: { deathPlace: 'X' } })).status).toBe(422)
+
+    const patched = await call(`/api/v1/persons/${root}`, { method: 'PATCH', json: { nickname: 'Mbah Sastro' } })
+    expect(patched.data.data.isDeceased).toBe(true)
+
+    const spouse = await call(`/api/v1/families/${SLUG}/persons`, { method: 'POST', json: { fullName: 'Suami E2E', gender: 'L', spouseOfId: childId } })
+    expect(spouse.status).toBe(201)
+    const dup = await call('/api/v1/marriages', { method: 'POST', json: { husbandId: spouse.data.data.id, wifeId: childId } })
+    expect(dup.status).toBe(409)
+
+    expect((await call(`/api/v1/persons/${spouse.data.data.id}`, { method: 'DELETE' })).status).toBe(200)
+    expect((await call(`/api/v1/persons/${root}`, { method: 'DELETE' })).status).toBe(422)
+  })
+
+  it('accepts real images only and serves them to members', async () => {
+    const id = idOf('Hamzah Fiktif')
+    const upload = (bytes: Uint8Array) => {
+      const fd = new FormData()
+      fd.append('photo', new Blob([bytes], { type: 'image/png' }), 'x.png')
+      return call(`/api/v1/persons/${id}/photo`, { method: 'POST', body: fd })
+    }
+    expect((await upload(new Uint8Array([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0, 0]))).status).toBe(200)
+    expect((await upload(new TextEncoder().encode('<svg onload=alert(1)>'))).status).toBe(415)
+    expect((await call(`/api/v1/persons/${id}/photo`)).status).toBe(200)
+  })
+
+  it('paginates search and the audit log with cursors', async () => {
+    const p1 = (await call(`/api/v1/families/${SLUG}/search?q=fiktif&limit=3`, anon)).data
+    const p2 = (await call(`/api/v1/families/${SLUG}/search?q=fiktif&limit=3&cursor=${p1.nextCursor}`, anon)).data
+    expect(p1.data).toHaveLength(3)
+    const ids = new Set(p1.data.map((x: { id: string }) => x.id))
+    expect(p2.data.some((x: { id: string }) => ids.has(x.id))).toBe(false)
+    expect((await call(`/api/v1/families/${SLUG}/search?q=%25`, anon)).data.data).toHaveLength(0)
+
+    const a1 = (await call('/api/v1/admin/audit?limit=2')).data
+    expect(a1.data).toHaveLength(2)
+    const a2 = (await call(`/api/v1/admin/audit?limit=2&cursor=${a1.nextCursor}`)).data
+    expect(a2.data[0].id).not.toBe(a1.data[1].id)
+  })
+})
+
+describe('login', () => {
+  it('rejects a wrong password, rate-limits, and accepts the right one', async () => {
+    expect((await call('/api/v1/auth/login', { ...anon, method: 'POST', json: { email, password: 'wrong' } })).status).toBe(401)
+    const victim = `rl-${randomUUID().slice(0, 8)}@example.test`
+    for (let i = 0; i < 8; i++) await call('/api/v1/auth/login', { ...anon, method: 'POST', json: { email: victim, password: 'x' } })
+    expect((await call('/api/v1/auth/login', { ...anon, method: 'POST', json: { email: victim, password: 'x' } })).status).toBe(429)
+    expect((await call('/api/v1/auth/login', { ...anon, method: 'POST', json: { email, password } })).status).toBe(200)
+  })
+})

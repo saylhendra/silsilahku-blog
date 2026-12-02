@@ -1,0 +1,19 @@
+# Local development database only. Values come from .env (never committed).
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: silsilahku-dev-db
+    environment:
+      POSTGRES_DB: silsilahku
+      POSTGRES_USER: silsilahku
+      POSTGRES_PASSWORD: ${DEV_DB_PASSWORD:?set DEV_DB_PASSWORD in .env}
+    ports:
+      - "127.0.0.1:54329:5432"
+    volumes:
+      - silsilahku-dev-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U silsilahku -d silsilahku"]
+      interval: 2s
+      retries: 30
+volumes:
+  silsilahku-dev-db:

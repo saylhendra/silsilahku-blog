@@ -1,0 +1,37 @@
+# Production on one VPS. Nginx on the host terminates HTTPS.
+# Secrets come from /etc/silsilahku/app.env (chmod 600, root-owned). Never commit that file.
+#
+# Default: external PostgreSQL (set NUXT_DATABASE_URL in app.env).
+# Optional bundled PostgreSQL: `docker compose --profile bundled-db up -d`
+# (then also create /etc/silsilahku/db.env and point NUXT_DATABASE_URL at host "db").
+services:
+  app:
+    build: .
+    image: silsilahku:latest
+    restart: unless-stopped
+    env_file: /etc/silsilahku/app.env
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - uploads:/data/uploads
+    depends_on:
+      db:
+        condition: service_healthy
+        required: false
+
+  db:
+    profiles: ["bundled-db"]
+    image: postgres:16-alpine
+    restart: unless-stopped
+    env_file: /etc/silsilahku/db.env
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      retries: 20
+    # No published port: reachable only from the app container.
+
+volumes:
+  pgdata:
+  uploads:
