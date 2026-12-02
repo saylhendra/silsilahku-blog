@@ -3,7 +3,9 @@
 FROM node:22-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
-RUN npm ci --ignore-scripts
+# package-lock.json is generated with npm 11; npm 10 (bundled with node:22) rejects it
+# (optional peer resolution differs, e.g. "Missing: crossws@0.4.17 from lock file").
+RUN npm install -g npm@11.19.1 --no-audit --no-fund && npm ci --ignore-scripts
 COPY . .
 RUN npx nuxt prepare && npm run build
 
