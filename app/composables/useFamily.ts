@@ -4,6 +4,7 @@ export function useFamily(slug: MaybeRefOrGetter<string>) {
   const key = computed(() => `family-${toValue(slug)}`)
   const { data, error, refresh, status } = useFetch<FamilyPayload>(() => `/api/v1/families/${toValue(slug)}`, {
     key,
+    lazy: true,
     // Login state changes what the server returns.
     watch: [() => useUserSession().loggedIn.value],
   })

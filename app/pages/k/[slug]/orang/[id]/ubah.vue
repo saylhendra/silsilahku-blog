@@ -128,6 +128,17 @@
         </p>
       </section>
     </template>
+    <p
+      v-else-if="error"
+      class="alert"
+      role="alert"
+    >
+      Data keluarga belum bisa dimuat.
+    </p>
+    <LoadingSkeleton
+      v-else-if="!data"
+      message="Memuat formulir anggota…"
+    />
   </main>
 </template>
 
@@ -140,7 +151,7 @@ const route = useRoute()
 const slug = computed(() => String(route.params.slug))
 const id = computed(() => String(route.params.id))
 const { user } = useUserSession()
-const { data, persons, byId, refresh } = useFamily(slug)
+const { data, error, persons, byId, refresh } = useFamily(slug)
 
 const person = computed(() => {
   const p = byId.value.get(id.value)

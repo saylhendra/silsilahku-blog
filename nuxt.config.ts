@@ -6,10 +6,12 @@ export default defineNuxtConfig({
     head: {
       htmlAttrs: { lang: 'id' },
       title: 'Silsilahku',
+      link: [{ rel: 'icon', type: 'image/png', href: '/silsilahku.png' }],
       meta: [
+        { name: 'application-name', content: 'Silsilahku' },
         { name: 'viewport', content: 'width=device-width, initial-scale=1, viewport-fit=cover' },
-        { name: 'description', content: 'Silsilah keluarga besar' },
-        { name: 'theme-color', content: '#FBFAF7' },
+        { name: 'description', content: 'Jelajahi pohon keluarga, cari kerabat, dan kenali hubungan antargenerasi di Silsilahku.' },
+        { name: 'theme-color', content: '#244c40' },
       ],
     },
   },
