@@ -28,7 +28,7 @@
             {{ data.family.description }}
           </p>
           <p class="family-stats">
-            {{ persons.length }} anggota <span v-if="maxGeneration"> · {{ maxGeneration }} generasi</span>
+            {{ persons.length }} profil tercatat <span v-if="maxGeneration"> · {{ maxGeneration }} generasi</span>
           </p>
         </div>
         <div
@@ -38,6 +38,7 @@
           <i /><i /><i />
         </div>
       </header>
+      <FamilyArchiveSummary v-if="data.family.slug === 'keluarga-contoh'" />
 
       <div class="browse">
         <label for="search">Cari anggota keluarga</label>
@@ -182,12 +183,10 @@
         class="btn btn-primary more"
       >+ Tambah anggota</NuxtLink>
     </template>
-    <p
+    <LoadingSkeleton
       v-else
-      role="status"
-    >
-      Memuat silsilah keluarga…
-    </p>
+      message="Memuat silsilah keluarga…"
+    />
   </main>
 </template>
 
@@ -219,7 +218,7 @@ function changeView(list: boolean) {
   directory.value = list
 }
 
-useHead(() => ({ title: data.value ? `${data.value.family.name} · Silsilahku` : 'Silsilahku' }))
+useHead(() => ({ title: data.value && data.value.family.name !== 'Silsilahku' ? `${data.value.family.name} · Silsilahku` : 'Silsilahku' }))
 
 const expansion = useState(`tree-expansion-${slug.value}`, initialExpansion)
 provide('tree-expansion', expansion)

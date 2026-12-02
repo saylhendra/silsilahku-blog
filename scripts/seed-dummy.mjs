@@ -14,7 +14,7 @@ try {
   await client.query('begin')
   await client.query('delete from families where slug = $1', [SLUG])
   const fam = await client.query(
-    `insert into families (slug, name, description) values ($1, 'Keluarga Contoh (Demo)', 'Data contoh untuk uji coba. Semua nama fiktif.') returning id`,
+    `insert into families (slug, name) values ($1, 'Silsilahku') returning id`,
     [SLUG],
   )
   const familyId = fam.rows[0].id

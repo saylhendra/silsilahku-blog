@@ -20,6 +20,17 @@
       submit-label="Simpan anggota"
       :on-save="save"
     />
+    <p
+      v-else-if="error"
+      class="alert"
+      role="alert"
+    >
+      Data keluarga belum bisa dimuat.
+    </p>
+    <LoadingSkeleton
+      v-else-if="!data"
+      message="Memuat formulir anggota…"
+    />
   </main>
 </template>
 
@@ -30,7 +41,7 @@ definePageMeta({ middleware: 'auth' })
 
 const route = useRoute()
 const slug = computed(() => String(route.params.slug))
-const { data, persons, byId, refresh } = useFamily(slug)
+const { data, error, persons, byId, refresh } = useFamily(slug)
 
 const q = (k: string) => (typeof route.query[k] === 'string' ? (route.query[k] as string) : null)
 const spouse = computed(() => (q('spouseOf') ? byId.value.get(q('spouseOf')!) ?? null : null))

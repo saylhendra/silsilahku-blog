@@ -6,10 +6,12 @@
         class="brand"
         aria-label="Silsilahku, ke beranda"
       >
-        <span
-          class="mark"
-          aria-hidden="true"
-        >S</span>
+        <img
+          src="/silsilahku.png"
+          alt=""
+          width="36"
+          height="36"
+        >
         <span>Silsilahku</span>
       </NuxtLink>
       <nav class="nav">
@@ -58,10 +60,6 @@ async function logout() {
 }
 .bar { display: flex; align-items: center; justify-content: space-between; min-height: 56px; }
 .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; text-decoration: none; font-size: 1.3rem; font-family: Georgia, serif; }
-.mark {
-  display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 8px;
-  background: var(--accent); font-size: 1.15rem; color: var(--accent-text); border-radius: 50% 50% 6px 50%;
-}
 .nav { display: flex; gap: 4px; }
 .nav-link {
   min-height: 44px; padding: 0 12px; display: inline-flex; align-items: center;

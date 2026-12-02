@@ -47,6 +47,9 @@
             <template v-if="person.birthOrder">
               · Anak ke-{{ person.birthOrder }}
             </template>
+            <template v-if="age">
+              · {{ age }}
+            </template>
           </p>
         </div>
       </section>
@@ -209,12 +212,10 @@
         </div>
       </section>
     </template>
-    <p
+    <LoadingSkeleton
       v-else
-      role="status"
-    >
-      Memuat profil keluarga…
-    </p>
+      message="Memuat profil keluarga…"
+    />
   </main>
 </template>
 
@@ -228,6 +229,7 @@ const { loggedIn } = useUserSession()
 const { data, error, persons, byId } = useFamily(slug)
 
 const person = computed(() => byId.value.get(id.value) ?? null)
+const age = computed(() => person.value && ageLabel(person.value))
 const detail = computed(() => (person.value && isPrivatePerson(person.value) ? person.value : null))
 const father = computed(() => (person.value?.fatherId ? byId.value.get(person.value.fatherId) : undefined))
 const mother = computed(() => (person.value?.motherId ? byId.value.get(person.value.motherId) : undefined))

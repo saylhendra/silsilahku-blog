@@ -36,6 +36,8 @@
           </span>
           <span class="meta muted small">
             <span class="badge-gen">Generasi {{ node.generation }}</span>
+            <template v-if="node.person.birthOrder != null"> · <strong class="birth-order">Anak ke-{{ node.person.birthOrder }}</strong></template>
+            <template v-if="age"> · {{ age }}</template>
             <template v-if="node.isReference"> · lihat di cabang lain</template>
             <template v-else-if="node.descendantCount"> · {{ node.descendantCount }} keturunan</template>
             <template v-if="spouseNames"> · Pasangan: {{ spouseNames }}</template>
@@ -81,6 +83,7 @@ import { isNodeOpen, toggleNode, type ExpansionState } from '#shared/utils/expan
 import type { TreeNode } from '#shared/utils/tree'
 
 const props = defineProps<{ node: TreeNode<PersonView>, slug: string }>()
+const age = computed(() => ageLabel(props.node.person))
 const expansion = inject<Ref<ExpansionState>>('tree-expansion')!
 
 const visibleUnions = computed(() => props.node.unions.filter(u => u.children.length))
@@ -108,6 +111,7 @@ function toggle() {
 .text { min-width: 0; display: flex; flex-direction: column; }
 .name { font-weight: 600; overflow-wrap: anywhere; }
 .meta { overflow-wrap: anywhere; }
+.birth-order { color: var(--text); white-space: nowrap; }
 .union { margin-left: 17px; padding-left: 12px; border-left: 2px solid var(--border); }
 .union.compact { margin-left: 0; padding-left: 0; border-left: 0; }
 @media (max-width: 560px) { .union { margin-left: 5px; padding-left: 4px; } }
