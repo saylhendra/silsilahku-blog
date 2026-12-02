@@ -1,0 +1,84 @@
+name: Deploy Silsilahku
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+# One deploy at a time. A new push waits for the running deploy.
+concurrency:
+  group: deploy-silsilahku
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Check secrets
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+        run: |
+          for v in VPS_HOST VPS_USER VPS_SSH_KEY VPS_KNOWN_HOSTS; do
+            if [ -z "${!v}" ]; then
+              echo "::error::Missing GitHub secret: $v"
+              exit 1
+            fi
+          done
+
+      - name: Prepare SSH
+        env:
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          # Pinned host key. Do not use ssh-keyscan in CI (MITM risk).
+          printf '%s\n' "$VPS_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 644 ~/.ssh/known_hosts
+
+      - name: Deploy to VPS
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+        run: |
+          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes \
+            "$VPS_USER@$VPS_HOST" 'bash -se' <<'REMOTE'
+          set -euo pipefail
+          cd /opt/silsilahku
+          COMPOSE="docker compose -f docker-compose.prod.yml -f docker-compose.override.yml"
+
+          git pull --ff-only origin main
+          $COMPOSE build
+          # Migrations are forward-only (see DEPLOY.md). A failure here stops the deploy.
+          $COMPOSE run --rm app node scripts/migrate.mjs
+          $COMPOSE up -d
+          docker image prune -f
+
+          # Health check: wait up to 60 s for the app.
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:3000/api/health; then
+              echo
+              echo "Deploy OK"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "Health check failed" >&2
+          $COMPOSE ps
+          $COMPOSE logs --tail=50 app
+          exit 1
+          REMOTE
+
+      - name: Cleanup SSH key
+        if: always()
+        run: rm -f ~/.ssh/id_ed25519
