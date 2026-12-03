@@ -53,7 +53,7 @@ Notes:
 | GET | `/api/v1/families` | public |
 | GET | `/api/v1/families/:slug` | public (detail fields only when logged in) |
 | GET | `/api/v1/families/:slug/search?q=&limit=&cursor=` | public, cursor pagination |
-| POST | `/api/v1/families/:slug/persons` | member |
+| POST | `/api/v1/families/:slug/persons` (optional `spouseOfId`; optional `childOfId` records the new person as father/mother of that person, 409 when the slot is taken) | member |
 | PATCH | `/api/v1/persons/:id` | member |
 | DELETE | `/api/v1/persons/:id` | admin (soft delete) |
 | GET | `/api/v1/persons/:id/photo` | public (`noindex`) |

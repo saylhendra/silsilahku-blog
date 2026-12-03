@@ -28,6 +28,12 @@ describe('person schemas', () => {
     expect(personCreateSchema.safeParse({ fullName: 'Ahmad', gender: 'L', isDeceased: true, birthDate: '1950-01-01', deathDate: '2020-01-01', birthOrder: 3 }).success).toBe(true)
   })
 
+  it('accepts an optional child link for a new parent', () => {
+    expect(personCreateSchema.parse({ fullName: 'Ahmad', gender: 'L', childOfId: uuid }).childOfId).toBe(uuid)
+    expect(personCreateSchema.parse({ fullName: 'Ahmad', gender: 'L', childOfId: '' }).childOfId).toBeNull()
+    expect(personCreateSchema.safeParse({ fullName: 'Ahmad', gender: 'L', childOfId: 'x' }).success).toBe(false)
+  })
+
   it('rejects the same person as father and mother', () => {
     expect(personCreateSchema.safeParse({ fullName: 'Ahmad', gender: 'L', fatherId: uuid, motherId: uuid }).success).toBe(false)
   })

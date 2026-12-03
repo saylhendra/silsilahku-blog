@@ -132,6 +132,37 @@ describe('invite and member flows', () => {
     expect((await call(`/api/v1/persons/${root}`, { method: 'DELETE' })).status).toBe(422)
   })
 
+  it('adds a father and a mother to a spouse who married in', async () => {
+    const post = (json: unknown) => call(`/api/v1/families/${SLUG}/persons`, { method: 'POST', json })
+    const root = fam.family.rootPersonId!
+    // A fresh descendant and her husband, so repeated runs do not pile up on seed persons.
+    const daughter = (await post({ fullName: 'Putri E2E', gender: 'P', fatherId: root })).data.data.id
+    const inLaw = (await post({ fullName: 'Menantu E2E', gender: 'L', spouseOfId: daughter })).data.data.id
+
+    const father = await post({ fullName: 'Ayah Menantu E2E', gender: 'L', childOfId: inLaw })
+    expect(father.status).toBe(201)
+    // The second parent is also recorded as the spouse of the first one, as the form does.
+    const mother = await post({ fullName: 'Ibu Menantu E2E', gender: 'P', childOfId: inLaw, spouseOfId: father.data.data.id })
+    expect(mother.status).toBe(201)
+
+    const after = (await call(`/api/v1/families/${SLUG}`)).data as FamilyPayload
+    const linked = after.persons.find(x => x.id === inLaw)!
+    expect([linked.fatherId, linked.motherId]).toEqual([father.data.data.id, mother.data.data.id])
+    expect(after.marriages.some(m => m.husbandId === father.data.data.id && m.wifeId === mother.data.data.id)).toBe(true)
+
+    // The slot is taken: a second father is refused and not created.
+    expect((await post({ fullName: 'Ayah Kedua E2E', gender: 'L', childOfId: inLaw })).status).toBe(409)
+    // Unknown child; and a loop: the new parent may not be the child's own child.
+    expect((await post({ fullName: 'Tanpa Anak E2E', gender: 'L', childOfId: randomUUID() })).status).toBe(404)
+    const lone = (await post({ fullName: 'Sendiri E2E', gender: 'L' })).data.data.id
+    expect((await post({ fullName: 'Lingkar E2E', gender: 'L', fatherId: lone, childOfId: lone })).status).toBe(422)
+    // Every refused request rolled back: no person was created.
+    const names = ((await call(`/api/v1/families/${SLUG}`)).data as FamilyPayload).persons.map(x => x.fullName)
+    expect(names.filter(n => ['Ayah Kedua E2E', 'Tanpa Anak E2E', 'Lingkar E2E'].includes(n))).toEqual([])
+    // Only members may link parents.
+    expect((await call(`/api/v1/families/${SLUG}/persons`, { method: 'POST', json: { fullName: 'Anon', gender: 'L', childOfId: inLaw }, auth: false })).status).toBe(401)
+  })
+
   it('accepts real images only and serves them to members', async () => {
     const id = idOf('Hamzah Fiktif')
     const upload = (bytes: Uint8Array) => {

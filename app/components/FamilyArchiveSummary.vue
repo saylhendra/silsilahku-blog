@@ -21,6 +21,33 @@
         </div>
       </dl>
     </template>
+    <template v-if="summary.spouseParents.length">
+      <h3>Orang tua pasangan</h3>
+      <p class="small muted">
+        Ayah dan ibu dari pasangan yang menikah ke keluarga ini.
+      </p>
+      <ul class="list unlinked">
+        <li
+          v-for="sp in summary.spouseParents"
+          :key="sp.person.id"
+        >
+          <NuxtLink
+            :to="`/k/${slug}/orang/${sp.person.id}`"
+            class="list-link"
+          >
+            <PersonAvatar
+              :person="sp.person"
+              size="sm"
+            />
+            <span class="name">
+              {{ displayName(sp.person) }}
+              <span class="small muted of">{{ sp.person.gender === 'L' ? 'Ayah' : 'Ibu' }} dari {{ sp.of.map(x => x.fullName).join(', ') }}</span>
+            </span>
+            <span aria-hidden="true">›</span>
+          </NuxtLink>
+        </li>
+      </ul>
+    </template>
     <template v-if="summary.unlinked.length">
       <h3>Belum terhubung ke pohon</h3>
       <p class="small muted">
@@ -82,6 +109,8 @@ const composition = computed(() => {
     rows.push([generationLabel(r.generation), `${r.blood.total} orang${genderSplit(r.blood)}`])
     if (r.spouses) rows.push([spouseLabel(r.generation), `${r.spouses} orang`])
   }
+  const spouseParents = summary.value.spouseParents.length
+  if (spouseParents) rows.push(['Orang tua pasangan', `${spouseParents} orang`])
   const unlinked = summary.value.unlinked.length
   if (unlinked) rows.push(['Belum terhubung ke pohon', `${unlinked} orang`])
   return rows
@@ -99,4 +128,5 @@ dl > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 
 dd { margin: 0; font-weight: 600; }
 .unlinked { margin: .25rem 0 0; padding: 0; }
 .name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.of { display: block; }
 </style>
