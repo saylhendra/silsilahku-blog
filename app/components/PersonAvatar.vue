@@ -20,7 +20,7 @@
 import type { PersonView } from '#shared/types/family'
 import { personPhotoUrl } from '#shared/utils/person-photo'
 
-const props = withDefaults(defineProps<{ person: PersonView, size?: 'sm' | 'md' | 'lg' }>(), { size: 'md' })
+const props = withDefaults(defineProps<{ person: PersonView, size?: 'sm' | 'md' | 'tree' | 'lg' }>(), { size: 'md' })
 const emit = defineEmits<{ error: [] }>()
 const failed = ref(false)
 const imgEl = ref<HTMLImageElement | null>(null)
@@ -46,13 +46,14 @@ const photoUrl = computed(() => (failed.value ? null : personPhotoUrl(props.pers
 
 <style scoped>
 .avatar {
-  flex: none; display: inline-grid; place-items: center; overflow: hidden;
+  flex: none; display: inline-grid; place-items: center; grid-template: minmax(0, 1fr) / minmax(0, 1fr); overflow: hidden;
   border-radius: 50%; font-weight: 700; background: var(--bg-alt); color: var(--text);
   border: 2px solid var(--border);
 }
 .avatar img { width: 100%; height: 100%; object-fit: cover; }
 .sm { width: 32px; height: 32px; font-size: 0.75rem; }
 .md { width: 40px; height: 40px; font-size: 0.85rem; }
+.tree { width: clamp(48px, 6vw, 60px); aspect-ratio: 1; font-size: 1rem; }
 .lg { width: 96px; height: 96px; font-size: 1.75rem; }
 .g-L { border-color: color-mix(in srgb, var(--text) 25%, var(--border)); }
 .g-P { border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); }

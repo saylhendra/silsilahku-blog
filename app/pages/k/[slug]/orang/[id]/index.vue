@@ -136,10 +136,17 @@
           class="card union"
         >
           <p class="union-head">
-            <template v-if="u.spouse">
-              <NuxtLink :to="`/k/${slug}/orang/${u.spouse.id}`"><strong>{{ u.spouse.fullName }}</strong></NuxtLink>
-              <span class="small muted"> · {{ person.gender === 'L' ? 'istri' : 'suami' }}{{ marriageLabel(u.marriageId) }}</span>
-            </template>
+            <NuxtLink
+              v-if="u.spouse"
+              :to="`/k/${slug}/orang/${u.spouse.id}`"
+              class="spouse-link"
+            >
+              <PersonAvatar :person="u.spouse" />
+              <span class="spouse-text">
+                <strong>{{ u.spouse.fullName }}</strong>
+                <span class="small muted">{{ person.gender === 'L' ? 'Istri' : 'Suami' }}{{ marriageLabel(u.marriageId) }}</span>
+              </span>
+            </NuxtLink>
             <span
               v-else
               class="muted"
@@ -280,7 +287,10 @@ function formatDate(d: string | null) {
 .empty { padding: 12px 4px; }
 .add-parent { display: inline-flex; min-height: 44px; align-items: center; margin-left: 8px; font-weight: 600; }
 .union + .union { margin-top: 12px; }
-.union-head { margin: 0 0 4px; }
+.union-head { margin: 0 0 4px; padding-bottom: 8px; border-bottom: 2px solid var(--border); }
+.spouse-link { display: inline-flex; align-items: center; gap: 10px; max-width: 100%; min-height: 44px; text-decoration: none; }
+.spouse-link:hover strong { text-decoration: underline; }
+.spouse-text { display: grid; min-width: 0; overflow-wrap: anywhere; }
 .add-child { margin-top: 8px; }
 .actions { margin-top: 8px; }
 </style>

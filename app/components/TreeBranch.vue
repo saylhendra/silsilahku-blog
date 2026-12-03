@@ -25,7 +25,7 @@
       >
         <PersonAvatar
           :person="node.person"
-          size="sm"
+          size="tree"
         />
         <span class="text">
           <span class="name">
