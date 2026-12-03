@@ -55,7 +55,7 @@ jobs:
             "$VPS_USER@$VPS_HOST" 'bash -se' <<'REMOTE'
           set -euo pipefail
           cd /opt/silsilahku
-          COMPOSE="docker compose -f docker-compose.prod.yml -f docker-compose.override.yml"
+          COMPOSE="docker compose -f docker-compose.prod.yml -f docker-compose.override.yml up -d --build"
 
           git pull --ff-only origin main
           $COMPOSE build
