@@ -36,9 +36,11 @@
           >
             “{{ person.nickname }}”
           </p>
-          <p class="nasab">
-            {{ nasabChain(person, byId) }}
-          </p>
+          <NasabLine
+            :person="person"
+            :by-id="byId"
+            :depth="12"
+          />
           <p class="small muted">
             {{ person.gender === 'L' ? 'Laki-laki' : 'Perempuan' }}
             <template v-if="generation">
@@ -279,7 +281,6 @@ function formatDate(d: string | null) {
 .hero { display: flex; gap: 16px; align-items: flex-start; margin-bottom: 16px; }
 .hero h1 { margin-top: 4px; overflow-wrap: anywhere; }
 .hero p { margin: 2px 0; }
-.nasab { font-weight: 600; overflow-wrap: anywhere; }
 .facts { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 0; }
 .facts dt { font-weight: 600; }
 .facts dd { margin: 0; }

@@ -14,7 +14,13 @@
         :person="selected"
         size="sm"
       />
-      <span class="grow">{{ nasabName(selected, byId) }}</span>
+      <span class="grow">
+        <strong>{{ selected.fullName }}</strong>
+        <NasabLine
+          :person="selected"
+          :by-id="byId"
+        />
+      </span>
       <button
         type="button"
         class="btn"
@@ -56,7 +62,13 @@
               :person="p"
               size="sm"
             />
-            <span>{{ nasabName(p, byId) }}</span>
+            <span>
+              <strong>{{ p.fullName }}</strong>
+              <NasabLine
+                :person="p"
+                :by-id="byId"
+              />
+            </span>
           </button>
         </li>
       </ul>

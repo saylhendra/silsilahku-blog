@@ -112,8 +112,12 @@
                 :person="p"
                 size="md"
               />
-              <span class="result-name"><strong>{{ displayName(p) }}</strong><br>
-                <span class="small muted">{{ nasabChain(p, byId, 4) }}</span>
+              <span class="result-name"><strong>{{ displayName(p) }}</strong>
+                <NasabLine
+                  :person="p"
+                  :by-id="byId"
+                  :depth="4"
+                />
               </span>
               <span aria-hidden="true">›</span>
             </NuxtLink>

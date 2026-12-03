@@ -14,8 +14,12 @@
           <span
             v-if="person.isDeceased"
             class="muted"
-          >{{ `${deceasedPrefix(person)} ` }}</span>{{ nasabName(person, byId) }}
+          >{{ `${deceasedPrefix(person)} ` }}</span>{{ person.fullName }}
         </strong>
+        <NasabLine
+          :person="person"
+          :by-id="byId"
+        />
       </span>
     </NuxtLink>
   </li>

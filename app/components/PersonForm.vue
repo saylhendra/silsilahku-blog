@@ -64,7 +64,12 @@
       v-if="preview"
       class="alert alert-info small"
     >
-      Nama nasab: <strong>{{ preview }}</strong>
+      Nama nasab<br>
+      <strong>{{ preview.fullName }}</strong>
+      <NasabLine
+        :person="preview"
+        :by-id="byId"
+      />
     </p>
 
     <PersonPicker
@@ -231,8 +236,8 @@ const saving = ref(false)
 
 const byId = computed(() => new Map(props.persons.map(p => [p.id, p])))
 const preview = computed(() => {
-  if (!form.fullName.trim() || !form.gender) return ''
-  return nasabName({ id: props.personId ?? 'new', fullName: form.fullName.trim(), gender: form.gender, fatherId: form.fatherId }, byId.value)
+  if (!form.fullName.trim() || !form.gender) return null
+  return { id: props.personId ?? 'new', fullName: form.fullName.trim(), gender: form.gender, fatherId: form.fatherId }
 })
 
 async function submit() {
