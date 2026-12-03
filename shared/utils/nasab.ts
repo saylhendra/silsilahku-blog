@@ -33,17 +33,22 @@ export function nasabChain(
   byId: ReadonlyMap<string, NasabPerson>,
   maxDepth = 12,
 ): string {
-  const parts = [person.fullName]
+  return [person.fullName, ...paternalLinks(person, byId, maxDepth).map(link => `${link.word} ${link.father.fullName}`)].join(' ')
+}
+
+/** Collect recorded fathers in order, up to the requested depth or the first repeated person. */
+export function paternalLinks(person: NasabPerson, byId: ReadonlyMap<string, NasabPerson>, maxDepth: number) {
+  const links: { father: NasabPerson, word: 'bin' | 'binti' }[] = []
   const seen = new Set<string>([person.id])
   let current = person
   for (let depth = 0; depth < maxDepth; depth++) {
     const father = current.fatherId ? byId.get(current.fatherId) : undefined
     if (!father || seen.has(father.id)) break
-    parts.push(depth === 0 ? nasabWord(person.gender) : 'bin', father.fullName)
+    links.push({ father, word: depth === 0 ? nasabWord(person.gender) : 'bin' })
     seen.add(father.id)
     current = father
   }
-  return parts.join(' ')
+  return links
 }
 
 /** Short label used in lists: "Pak Ahmad" style nickname in brackets when present. */
