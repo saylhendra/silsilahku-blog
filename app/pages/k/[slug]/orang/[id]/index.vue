@@ -288,7 +288,14 @@ function formatDate(d: string | null) {
 .empty { padding: 12px 4px; }
 .add-parent { display: inline-flex; min-height: 44px; align-items: center; margin-left: 8px; font-weight: 600; }
 .union + .union { margin-top: 12px; }
-.union-head { margin: 0 0 4px; padding-bottom: 8px; border-bottom: 2px solid var(--border); }
+.union { padding: 0 16px 16px; }
+.union-head {
+  margin: 0 -16px 4px;
+  padding: 12px 16px;
+  background: var(--bg-alt);
+  border-radius: var(--radius) var(--radius) 0 0;
+  border-bottom: 2px solid color-mix(in srgb, var(--accent) 45%, var(--border));
+}
 .spouse-link { display: inline-flex; align-items: center; gap: 10px; max-width: 100%; min-height: 44px; text-decoration: none; }
 .spouse-link:hover strong { text-decoration: underline; }
 .spouse-text { display: grid; min-width: 0; overflow-wrap: anywhere; }
