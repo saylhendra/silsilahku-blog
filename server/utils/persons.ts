@@ -1,12 +1,20 @@
 import { and, eq, isNull, sql } from 'drizzle-orm'
 import type { MarriageView, PersonView, PrivateMarriage, PrivatePerson, PublicMarriage, PublicPerson } from '#shared/types/family'
 import type { Db } from './db'
+import { ageYears } from '#shared/utils/age'
+import { photoVersion } from './pure/photo-version'
 
 type PersonRow = typeof schema.persons.$inferSelect
 type MarriageRow = typeof schema.marriages.$inferSelect
 type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]
 
-/** Server-side privacy rule: anonymous callers get names and links only. */
+/**
+ * Server-side privacy rule: anonymous callers get names, links, photos and age in whole years (D3, D4).
+ * Exact dates, places, notes and the edit time are added only for logged-in members.
+ * @param row The person row from the database.
+ * @param detailed True when the caller is a logged-in member.
+ * @returns The public or private person view.
+ */
 export function toPersonView(row: PersonRow, detailed: boolean): PersonView {
   const pub: PublicPerson = {
     id: row.id,
@@ -17,6 +25,9 @@ export function toPersonView(row: PersonRow, detailed: boolean): PersonView {
     motherId: row.motherId,
     birthOrder: row.birthOrder,
     isDeceased: row.isDeceased,
+    hasPhoto: !!row.photoPath,
+    photoVersion: photoVersion(row.photoPath),
+    ageYears: ageYears(row.birthDate, row.deathDate, row.isDeceased),
   }
   if (!detailed) return pub
   const full: PrivatePerson = {
@@ -26,7 +37,6 @@ export function toPersonView(row: PersonRow, detailed: boolean): PersonView {
     deathDate: row.deathDate,
     deathPlace: row.deathPlace,
     bio: row.bio,
-    hasPhoto: !!row.photoPath,
     updatedAt: row.updatedAt.toISOString(),
   }
   return full

@@ -3,7 +3,7 @@ import type { FamilyPayload } from '#shared/types/family'
 
 /**
  * The whole family in one response, so the client can draw the tree.
- * Anonymous callers get names and links only (see toPersonView).
+ * Anonymous callers get names, links, photos and age in whole years (see toPersonView; D3, D4).
  */
 export default defineEventHandler(async (event): Promise<FamilyPayload> => {
   const slug = getRouterParam(event, 'slug') ?? ''

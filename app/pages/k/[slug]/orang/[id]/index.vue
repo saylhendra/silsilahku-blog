@@ -85,7 +85,7 @@
         v-else
         class="alert alert-info small"
       >
-        <NuxtLink :to="{ path: '/masuk', query: { redirect: route.fullPath } }">Masuk</NuxtLink> untuk melihat tanggal lahir, foto, dan catatan.
+        <NuxtLink :to="{ path: '/masuk', query: { redirect: route.fullPath } }">Masuk</NuxtLink> untuk melihat tanggal lahir dan catatan.
       </p>
 
       <h2>Orang tua</h2>

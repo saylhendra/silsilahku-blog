@@ -1,13 +1,14 @@
-import { isPrivatePerson, type PersonView } from '../types/family'
+import type { PersonView } from '../types/family'
 
 /**
- * URL of a person's photo, or null when none may be shown.
- * Photos are members-only: a public (anonymous) view or a person without a photo gives null.
- * The `v` query value is the URL-encoded `updatedAt`, used as a cache-buster.
+ * URL of a person's photo, or null when the person has no photo.
+ * Photos are public (D3), so this works for both the public and the private view.
+ * The `v` query value is the URL-encoded `photoVersion` (a hash of the stored file name),
+ * used as a cache-buster; it never contains the edit time or the file name.
  * @param person The person as received from the API (public or private shape).
  * @returns The photo URL, or null.
  */
 export function personPhotoUrl(person: PersonView): string | null {
-  if (!isPrivatePerson(person) || !person.hasPhoto) return null
-  return `/api/v1/persons/${person.id}/photo?v=${encodeURIComponent(person.updatedAt)}`
+  if (!person.hasPhoto || !person.photoVersion) return null
+  return `/api/v1/persons/${person.id}/photo?v=${encodeURIComponent(person.photoVersion)}`
 }
