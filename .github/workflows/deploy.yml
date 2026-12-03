@@ -55,12 +55,17 @@ jobs:
             "$VPS_USER@$VPS_HOST" 'bash -se' <<'REMOTE'
           set -euo pipefail
           cd /opt/silsilahku
-          COMPOSE="docker compose -f docker-compose.prod.yml -f docker-compose.override.yml"
-
+          
+          git fetch origin main
+          git reset --hard origin/main
           git pull --ff-only origin main
+
+          COMPOSE="docker compose -f docker-compose.prod.yml -f docker-compose.override.yml"
           $COMPOSE build
           # Migrations are forward-only (see DEPLOY.md). A failure here stops the deploy.
-          $COMPOSE run --rm app node scripts/migrate.mjs
+          # -T and </dev/null: this script arrives on stdin; without them `compose run`
+          # swallows the rest of it and the deploy "succeeds" without `up -d`.
+          $COMPOSE run --rm -T app node scripts/migrate.mjs </dev/null
           $COMPOSE up -d
           docker image prune -f
 
