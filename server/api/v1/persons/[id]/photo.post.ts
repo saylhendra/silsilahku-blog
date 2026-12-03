@@ -2,9 +2,8 @@ import { randomUUID } from 'node:crypto'
 import { mkdir, unlink, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import { eq } from 'drizzle-orm'
+import { PHOTO_MAX_UPLOAD_BYTES } from '#shared/utils/photo'
 import { sniffImage } from '../../../../utils/pure/image'
-
-const MAX_BYTES = 2 * 1024 * 1024
 
 export default defineEventHandler(async (event) => {
   const user = await requireMember(event)
@@ -15,7 +14,7 @@ export default defineEventHandler(async (event) => {
   const form = await readMultipartFormData(event)
   const file = form?.find(f => f.name === 'photo')
   if (!file?.data?.length) throw createError({ status: 422, message: 'Pilih foto terlebih dahulu' })
-  if (file.data.length > MAX_BYTES) throw createError({ status: 413, message: 'Ukuran foto maksimal 2 MB' })
+  if (file.data.length > PHOTO_MAX_UPLOAD_BYTES) throw createError({ status: 413, message: 'Ukuran foto maksimal 2 MB' })
   const type = sniffImage(file.data)
   if (!type) throw createError({ status: 415, message: 'Format foto harus JPG, PNG, atau WebP' })
 
