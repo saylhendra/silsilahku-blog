@@ -6,28 +6,42 @@
   >
     <img
       v-if="photoUrl"
+      ref="imgEl"
       :src="photoUrl"
       alt=""
       loading="lazy"
-      @error="failed = true"
+      @error="onImageError"
     >
     <span v-else>{{ initials }}</span>
   </span>
 </template>
 
 <script setup lang="ts">
-import { isPrivatePerson, type PersonView } from '#shared/types/family'
+import type { PersonView } from '#shared/types/family'
+import { personPhotoUrl } from '#shared/utils/person-photo'
 
 const props = withDefaults(defineProps<{ person: PersonView, size?: 'sm' | 'md' | 'lg' }>(), { size: 'md' })
+const emit = defineEmits<{ error: [] }>()
 const failed = ref(false)
+const imgEl = ref<HTMLImageElement | null>(null)
+
+/** The photo failed to load: fall back to initials and tell the parent (once). */
+function onImageError() {
+  if (failed.value) return
+  failed.value = true
+  emit('error')
+}
+
+/** The image may have failed before hydration, so no `error` event reaches us: check its state once mounted. */
+onMounted(() => {
+  const img = imgEl.value
+  if (img && img.complete && img.naturalWidth === 0) onImageError()
+})
+
 const initials = computed(() =>
   props.person.fullName.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]!.toUpperCase()).join(''),
 )
-const photoUrl = computed(() => {
-  const p = props.person
-  if (failed.value || !isPrivatePerson(p) || !p.hasPhoto) return null
-  return `/api/v1/persons/${p.id}/photo?v=${encodeURIComponent(p.updatedAt)}`
-})
+const photoUrl = computed(() => (failed.value ? null : personPhotoUrl(props.person)))
 </script>
 
 <style scoped>

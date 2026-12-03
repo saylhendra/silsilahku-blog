@@ -32,6 +32,20 @@ Goal: on "Ubah data", a user can take a selfie next to "Pilih foto"; every photo
 - Side effects in the local dev DB only: one member invite + account "Optimus Verify" (example.invalid email), photo uploads and audit entries on one seed person.
 | P1-T4 | Real-phone test of selfie (front camera, upload, size) | human | n/a | todo |
 
+## Milestone: ZOOM-1 Photo zoom popup (branch `feature/RND-photo-zoom`)
+| ID | Task | Implementer | Reviewer | Status |
+|---|---|---|---|---|
+| Z-T1 | `PhotoLightbox` (native `<dialog>`) + `PersonPhotoZoom` on the large photo of the person page and Ubah data; `personPhotoUrl` moved to `shared/utils/person-photo.ts` with tests. Photo access unchanged. | arcee | bumblebee | 2 fix rounds; Optimus verify passed 2026-12-03 |
+
+Final verify (2026-12-03): lint clean; 9 files / 87 tests passed, 100% lines; typecheck 0 errors; build ok. Headless Chrome 158 (CDP) on dev server: open/Tutup/Esc/backdrop/focus return OK; click on image keeps it open; no horizontal or vertical scroll at 360x640, 390x844, 1280x900, 1280x700; 3-line caption at 360x640 fits with Tutup visible; dark mode backdrop dark; person without photo and a photo missing on disk (hard reload) show no zoom button; anonymous photo GET 401; no hydration warnings. Not tested: real iOS/Android devices, screen reader. Accepted as is: reverse drag (press backdrop, release on image) closes.
+
+Review round 1 (bumblebee + Optimus browser check, 2026-12-03): behaviour OK (open, Tutup, Esc, backdrop, focus return, no button without photo, anonymous photo GET 401, no hydration warnings). Fix round: image overflows sideways at 390 px and dialog scrolls at 1280x900 (both confirmed in headless Chrome); dark-mode backdrop light; clicks on dialog margins close it; render `<img>` only while open; no zoom button when thumbnail fails; `overscroll-behavior: contain`. Not taken: global scroll lock; green accent in `main.css` (pre-existing, personal project).
+
+Scope note: zoom only on the large photo. Tree/list/picker avatars stay as they are (a tap there navigates or selects).
+
+## Pending decision: public age and photos (asked 2026-12-03)
+Hendra asked to show age and photos to anonymous visitors. Today the server sends birth data and photos only to logged-in members, and the upload screen promises "Foto hanya terlihat oleh anggota yang sudah masuk". Options presented to Hendra (A fully public / B adults and deceased only / C per-person consent / D family toggle); waiting for his choice. Nothing changed yet.
+
 ## Decisions log
 - **D1 (2026-12-03) Selfie via native camera input.** `<input type="file" accept="image/*" capture="user">` (option A). Chosen over an in-page `getUserMedia` camera (option B) because the app is mobile-first and B would need `Permissions-Policy: camera=(self)`. Desktop falls back to the file picker (no webcam selfie). Accepted by Hendra.
 - **D2 (2026-12-03) Client-side compression, no new dependency.** Canvas re-encode: longest edge 1024 px (never upscale), JPEG quality 0.8, white background for transparent images. Re-encoding drops EXIF (GPS). Server keeps its 2 MB limit and type sniffing as a backstop. Server-side resizing (e.g. `sharp`) rejected: native dependency, not needed. Photos are stored on disk (DB keeps the file name only). Existing photos are not re-compressed. Input files over 20 MB are rejected before decoding to limit memory use. Resulting sizes to be measured in P1-T3/T4, not assumed.
