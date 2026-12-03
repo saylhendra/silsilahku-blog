@@ -60,7 +60,7 @@
           </div>
         </div>
         <p class="small muted">
-          JPG, PNG, atau WebP. Foto otomatis diperkecil sebelum diunggah. Foto hanya terlihat oleh anggota yang sudah masuk.
+          JPG, PNG, atau WebP. Foto otomatis diperkecil sebelum diunggah. Foto dapat dilihat oleh semua pengunjung, termasuk yang belum masuk.
         </p>
         <p
           class="small muted"

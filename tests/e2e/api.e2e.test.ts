@@ -54,12 +54,25 @@ describe('anonymous visitor', () => {
   it('sees names and links but no private fields', () => {
     expect(fam.detailed).toBe(false)
     expect(fam.persons[0]).not.toHaveProperty('birthDate')
+    expect(fam.persons[0]).not.toHaveProperty('updatedAt')
+    expect(fam.persons[0]).not.toHaveProperty('bio')
+    expect(fam.persons[0]).toHaveProperty('hasPhoto')
+    expect(fam.persons[0]).toHaveProperty('photoVersion')
+    expect(fam.persons[0]).toHaveProperty('ageYears')
+    expect(fam.persons[0]).not.toHaveProperty('deathDate')
+    expect(fam.persons[0]).not.toHaveProperty('birthPlace')
     expect(fam.marriages[0]).not.toHaveProperty('status')
   })
 
-  it('cannot write, read photos or the audit log', async () => {
+  it('can read photos but cannot write, upload photos or read the audit log', async () => {
     expect((await call(`/api/v1/families/${SLUG}/persons`, { ...anon, method: 'POST', json: { fullName: 'X Y', gender: 'L' } })).status).toBe(401)
-    expect((await call(`/api/v1/persons/${fam.family.rootPersonId}/photo`, anon)).status).toBe(401)
+    // Photos are public (D3); the seed root may have no photo, so 404 is fine.
+    expect([200, 404]).toContain((await call(`/api/v1/persons/${fam.family.rootPersonId}/photo`, anon)).status)
+    const malformed = (await call('/api/v1/persons/not-a-uuid/photo', anon)).status
+    expect(malformed >= 400 && malformed < 500).toBe(true)
+    expect(malformed).not.toBe(401)
+    expect((await call('/api/v1/persons/00000000-0000-4000-8000-000000000000/photo', anon)).status).toBe(404)
+    expect((await call(`/api/v1/persons/${fam.family.rootPersonId}/photo`, { ...anon, method: 'POST' })).status).toBe(401)
     expect((await call('/api/v1/admin/audit', anon)).status).toBe(401)
   })
 
