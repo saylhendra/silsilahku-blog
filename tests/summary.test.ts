@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { generationLabel, spouseLabel, summarizeFamily } from '../shared/utils/summary'
+import { canAddParentTo, generationLabel, spouseLabel, summarizeFamily } from '../shared/utils/summary'
 import { marriages, p, persons } from './fixtures'
 
 describe('summarizeFamily', () => {
@@ -32,6 +32,28 @@ describe('summarizeFamily', () => {
     expect(s.unlinked).toEqual([])
   })
 
+  it('lists the parents of a spouse who married in, not as unlinked', () => {
+    // a-w (Rina Luar) married into the family; her parents are outside the tree.
+    const data = [
+      ...persons.map(x => (x.id === 'a-w' ? { ...x, fatherId: 'aw-f', motherId: 'aw-m' } : x)),
+      p('aw-f', 'Bambang Luar', 'L'),
+      p('aw-m', 'Yanti Luar', 'P'),
+      p('aw-f2', 'Tuti Luar', 'P'), // second wife of aw-f: two levels out, stays unlinked
+    ]
+    const s = summarizeFamily('root', data, [...marriages, { id: 'm6', husbandId: 'aw-f', wifeId: 'aw-m' }, { id: 'm7', husbandId: 'aw-f', wifeId: 'aw-f2' }])
+    expect(s.spouseParents.map(x => [x.person.id, x.of.map(o => o.id)])).toEqual([['aw-f', ['a-w']], ['aw-m', ['a-w']]])
+    expect(s.unlinked.map(x => x.id)).toEqual(['aw-f2'])
+    expect(s.composition[1]!.spouses).toBe(2)
+  })
+
+  it('does not list a spouse parent who is already a spouse in the tree', () => {
+    // a-w (Rina Luar) is recorded as the daughter of w2, who is herself a spouse of the root.
+    const data = persons.map(x => (x.id === 'a-w' ? { ...x, motherId: 'w2' } : x))
+    const s = summarizeFamily('root', data, marriages)
+    expect(s.spouseParents).toEqual([])
+    expect(s.unlinked).toEqual([])
+  })
+
   it('without a root, everyone is unlinked', () => {
     const s = summarizeFamily(null, persons, marriages)
     expect(s.composition).toEqual([])
@@ -46,5 +68,23 @@ describe('labels', () => {
     expect(generationLabel(12)).toBe('Generasi ke-12')
     expect(spouseLabel(2)).toBe('Menantu (pasangan anak)')
     expect(spouseLabel(3)).toBe('Pasangan cucu')
+  })
+})
+
+describe('canAddParentTo', () => {
+  const byId = new Map(persons.map(x => [x.id, x]))
+  const withInLaw = new Map([...byId, ['aw-f', p('aw-f', 'Bambang Luar', 'L')]])
+
+  it('allows descendants and spouses of tree members', () => {
+    expect(canAddParentTo('a', 'root', byId, marriages)).toBe(true)
+    expect(canAddParentTo('a-w', 'root', byId, marriages)).toBe(true)
+    expect(canAddParentTo('w1', 'root', byId, marriages)).toBe(true)
+  })
+
+  it('stops at the root, parents of spouses, unknown persons and a missing root', () => {
+    expect(canAddParentTo('root', 'root', byId, marriages)).toBe(false)
+    expect(canAddParentTo('aw-f', 'root', withInLaw, marriages)).toBe(false)
+    expect(canAddParentTo('nope', 'root', byId, marriages)).toBe(false)
+    expect(canAddParentTo('a', null, byId, marriages)).toBe(false)
   })
 })

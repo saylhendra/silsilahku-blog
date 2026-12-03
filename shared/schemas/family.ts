@@ -55,6 +55,8 @@ export const personCreateSchema = personBaseSchema
   .extend({
     // Optional: also record a marriage to this existing person.
     spouseOfId: optionalId,
+    // Optional: record the new person as the father (L) or mother (P) of this existing person.
+    childOfId: optionalId,
   })
   .superRefine(checkDates)
 

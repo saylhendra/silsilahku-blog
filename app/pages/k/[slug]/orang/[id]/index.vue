@@ -102,6 +102,11 @@
           class="empty muted small"
         >
           Ayah belum dicatat
+          <NuxtLink
+            v-if="canAddParent"
+            class="add-parent"
+            :to="{ path: `/k/${slug}/tambah`, query: { childOf: person.id, gender: 'L' } }"
+          >+ Tambah ayah</NuxtLink>
         </li>
         <PersonRow
           v-if="mother"
@@ -115,6 +120,11 @@
           class="empty muted small"
         >
           Ibu belum dicatat
+          <NuxtLink
+            v-if="canAddParent"
+            class="add-parent"
+            :to="{ path: `/k/${slug}/tambah`, query: { childOf: person.id, gender: 'P' } }"
+          >+ Tambah ibu</NuxtLink>
         </li>
       </ul>
 
@@ -235,6 +245,9 @@ const father = computed(() => (person.value?.fatherId ? byId.value.get(person.va
 const mother = computed(() => (person.value?.motherId ? byId.value.get(person.value.motherId) : undefined))
 const node = computed(() => (person.value ? buildDescendantTree(person.value.id, persons.value, data.value?.marriages ?? [], 1) : null))
 const siblings = computed(() => (person.value ? siblingsOf(person.value, persons.value) : { full: [], half: [] }))
+// Shortcut for an empty parent slot: members only, descendants and their spouses only (one level out).
+const canAddParent = computed(() => loggedIn.value && !!person.value
+  && canAddParentTo(person.value.id, data.value?.family.rootPersonId ?? null, byId.value, data.value?.marriages ?? []))
 const generation = computed(() => {
   const root = data.value?.family.rootPersonId
   return root && person.value ? generationOf(person.value.id, root, byId.value) : null
@@ -265,6 +278,7 @@ function formatDate(d: string | null) {
 .facts dd { margin: 0; }
 .bio { white-space: pre-line; margin: 0; }
 .empty { padding: 12px 4px; }
+.add-parent { display: inline-flex; min-height: 44px; align-items: center; margin-left: 8px; font-weight: 600; }
 .union + .union { margin-top: 12px; }
 .union-head { margin: 0 0 4px; }
 .add-child { margin-top: 8px; }

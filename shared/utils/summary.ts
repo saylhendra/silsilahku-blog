@@ -1,5 +1,5 @@
 import type { Gender } from '../types/family'
-import { buildDescendantTree, type TreeMarriage, type TreeNode, type TreePerson } from './tree'
+import { buildDescendantTree, generationOf as generationFromRoot, type TreeMarriage, type TreeNode, type TreePerson } from './tree'
 
 export interface SummaryPerson extends TreePerson {
   isDeceased: boolean
@@ -20,11 +20,20 @@ export interface CompositionRow {
   spouses: number
 }
 
+/** A parent of a spouse who married in (besan or mertua): outside the tree, one level only. */
+export interface SpouseParent<P extends SummaryPerson = SummaryPerson> {
+  person: P
+  /** The spouses in the family whose father or mother this person is, sorted by name. */
+  of: P[]
+}
+
 export interface FamilySummary<P extends SummaryPerson = SummaryPerson> {
   total: number
   deceased: GenderCount
   composition: CompositionRow[]
-  /** Active persons that are neither in the tree nor a spouse of someone in it, sorted by name. */
+  /** Parents of the spouses who married in, sorted by name. */
+  spouseParents: SpouseParent<P>[]
+  /** Active persons that are not in the tree, not a spouse and not a spouse's parent, sorted by name. */
   unlinked: P[]
 }
 
@@ -78,15 +87,65 @@ export function summarizeFamily<P extends SummaryPerson>(
     if (!generationOf.has(id)) row(generation).spouses++
   }
 
+  const spouseParents = parentsOfSpouses(byId, generationOf, spouseGeneration)
   const unlinked = persons
-    .filter(p => !generationOf.has(p.id) && !spouseGeneration.has(p.id))
+    .filter(p => !generationOf.has(p.id) && !spouseGeneration.has(p.id) && !spouseParents.some(x => x.person.id === p.id))
     .sort((a, b) => a.fullName.localeCompare(b.fullName, 'id'))
   return {
     total: persons.length,
     deceased,
     composition: [...rows.values()].sort((a, b) => a.generation - b.generation),
+    spouseParents,
     unlinked,
   }
+}
+
+/** Collects the recorded parents of non-descendant spouses who are not in the tree themselves. */
+function parentsOfSpouses<P extends SummaryPerson>(
+  byId: ReadonlyMap<string, P>,
+  generationOf: ReadonlyMap<string, number>,
+  spouseGeneration: ReadonlyMap<string, number>,
+): SpouseParent<P>[] {
+  const out = new Map<string, SpouseParent<P>>()
+  for (const spouseId of spouseGeneration.keys()) {
+    if (generationOf.has(spouseId)) continue
+    const spouse = byId.get(spouseId)!
+    for (const parentId of [spouse.fatherId, spouse.motherId]) {
+      const parent = parentId ? byId.get(parentId) : undefined
+      if (!parent || generationOf.has(parent.id) || spouseGeneration.has(parent.id)) continue
+      const entry = out.get(parent.id) ?? { person: parent, of: [] }
+      entry.of.push(spouse)
+      out.set(parent.id, entry)
+    }
+  }
+  const byName = (a: P, b: P) => a.fullName.localeCompare(b.fullName, 'id')
+  return [...out.values()]
+    .map(e => ({ ...e, of: e.of.sort(byName) }))
+    .sort((a, b) => byName(a.person, b.person))
+}
+
+/**
+ * True when members may add a missing father or mother from the person page:
+ * a descendant (not the root) or a spouse of the root or of a descendant.
+ * Parents of spouses get no shortcut, so the archive grows one level outside the tree only.
+ * @param personId The person whose parent slot is empty.
+ * @param rootId The family root, or null when none is set.
+ * @param byId All active persons by id.
+ * @param marriages All marriages of the family.
+ */
+export function canAddParentTo(
+  personId: string,
+  rootId: string | null,
+  byId: ReadonlyMap<string, TreePerson>,
+  marriages: TreeMarriage[],
+): boolean {
+  if (!rootId || personId === rootId || !byId.has(personId)) return false
+  const inTree = (id: string) => byId.has(id) && generationFromRoot(id, rootId, byId) !== null
+  if (inTree(personId)) return true
+  return marriages.some((m) => {
+    const other = m.husbandId === personId ? m.wifeId : m.wifeId === personId ? m.husbandId : null
+    return other !== null && inTree(other)
+  })
 }
 
 const BLOOD_LABELS = ['Leluhur utama', 'Anak', 'Cucu', 'Buyut', 'Canggah', 'Wareng', 'Udeg-udeg', 'Gantung siwur']

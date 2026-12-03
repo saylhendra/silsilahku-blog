@@ -114,6 +114,39 @@ export async function assertValidParents(
   }
 }
 
+/**
+ * Records a new person as the father or mother of an existing child ("+ Tambah ayah/ibu").
+ * The slot follows the parent's gender. The update runs only while the slot is still empty,
+ * so two members cannot fill the same slot at the same time.
+ * @param tx The open transaction. The parent row is already inserted in it.
+ * @param opts The family id, the new parent row, the child id and the acting user id.
+ * @returns The child row before and after the update, for the audit log.
+ */
+export async function linkNewParent(
+  tx: Tx,
+  opts: { familyId: string, parent: PersonRow, childId: string, userId: string },
+) {
+  const child = await findActivePerson(tx, opts.childId)
+  if (child.familyId !== opts.familyId) throw badRequest('Anak harus dari keluarga yang sama', 'childOfId')
+  const isFather = opts.parent.gender === 'L'
+  const taken = createError({ status: 409, message: `${isFather ? 'Ayah' : 'Ibu'} untuk anggota ini sudah dicatat` })
+  if (isFather ? child.fatherId : child.motherId) throw taken
+  await assertValidParents(tx, {
+    familyId: opts.familyId,
+    personId: child.id,
+    fatherId: isFather ? opts.parent.id : child.fatherId,
+    motherId: isFather ? child.motherId : opts.parent.id,
+  })
+  const slot = isFather ? { fatherId: opts.parent.id } : { motherId: opts.parent.id }
+  const [after] = await tx
+    .update(schema.persons)
+    .set({ ...slot, updatedBy: opts.userId, updatedAt: new Date() })
+    .where(and(eq(schema.persons.id, child.id), isNull(isFather ? schema.persons.fatherId : schema.persons.motherId)))
+    .returning()
+  if (!after) throw taken
+  return { before: child, after }
+}
+
 /** Checks a marriage: both persons exist in the family, husband is male, wife is female. */
 export async function assertValidMarriage(db: Db | Tx, familyId: string, husbandId: string, wifeId: string) {
   const rows = await db
