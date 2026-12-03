@@ -1,0 +1,50 @@
+import { describe, expect, it } from 'vitest'
+import { generationLabel, spouseLabel, summarizeFamily } from '../shared/utils/summary'
+import { marriages, p, persons } from './fixtures'
+
+describe('summarizeFamily', () => {
+  it('counts blood members and in-laws per generation from the data', () => {
+    const s = summarizeFamily('root', persons, marriages)
+    expect(s.total).toBe(12)
+    expect(s.composition).toEqual([
+      { generation: 1, blood: { total: 1, male: 1, female: 0 }, spouses: 2 },
+      { generation: 2, blood: { total: 4, male: 2, female: 2 }, spouses: 2 },
+      { generation: 3, blood: { total: 3, male: 2, female: 1 }, spouses: 0 },
+    ])
+    expect(s.unlinked).toEqual([])
+  })
+
+  it('counts the deceased by gender', () => {
+    const data = persons.map(x => (['a', 'w1', 'b'].includes(x.id) ? { ...x, isDeceased: true } : x))
+    expect(summarizeFamily('root', data, marriages).deceased).toEqual({ total: 3, male: 1, female: 2 })
+  })
+
+  it('reports people outside the tree as unlinked', () => {
+    const data = [...persons, p('z', 'Zaki Lepas', 'L'), p('y', 'Ayu Lepas', 'P')]
+    expect(summarizeFamily('root', data, marriages).unlinked.map(x => x.id)).toEqual(['y', 'z'])
+  })
+
+  it('counts a descendant who marries a descendant once, as blood', () => {
+    const data = [...persons, p('c-w', 'Lina Contoh', 'P', 'a', 'a-w')]
+    const s = summarizeFamily('root', data, [...marriages, { id: 'm5', husbandId: 'c', wifeId: 'c-w' }])
+    expect(s.composition[1]!.spouses).toBe(2)
+    expect(s.composition[2]!.blood.total).toBe(4)
+    expect(s.unlinked).toEqual([])
+  })
+
+  it('without a root, everyone is unlinked', () => {
+    const s = summarizeFamily(null, persons, marriages)
+    expect(s.composition).toEqual([])
+    expect(s.unlinked).toHaveLength(12)
+  })
+})
+
+describe('labels', () => {
+  it('names generations and their spouses', () => {
+    expect(generationLabel(2)).toBe('Anak')
+    expect(generationLabel(4)).toBe('Buyut')
+    expect(generationLabel(12)).toBe('Generasi ke-12')
+    expect(spouseLabel(2)).toBe('Menantu (pasangan anak)')
+    expect(spouseLabel(3)).toBe('Pasangan cucu')
+  })
+})

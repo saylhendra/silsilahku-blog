@@ -38,7 +38,12 @@
           <i /><i /><i />
         </div>
       </header>
-      <FamilyArchiveSummary v-if="data.family.slug === 'keluarga-contoh'" />
+      <FamilyArchiveSummary
+        :slug="slug"
+        :root-person-id="data.family.rootPersonId"
+        :persons="persons"
+        :marriages="data.marriages"
+      />
 
       <div class="browse">
         <label for="search">Cari anggota keluarga</label>
