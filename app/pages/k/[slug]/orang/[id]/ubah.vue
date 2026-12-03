@@ -23,20 +23,36 @@
             size="lg"
           />
           <div class="stack">
-            <label class="btn">
-              {{ uploading ? 'Mengunggah…' : 'Pilih foto' }}
-              <input
-                class="sr-only"
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                :disabled="uploading"
-                @change="upload"
-              >
-            </label>
+            <div class="btn-row">
+              <label class="btn">
+                {{ busyLabel('pick', 'Pilih foto') }}
+                <input
+                  ref="pickInput"
+                  class="sr-only"
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  :disabled="busy !== ''"
+                  @change="upload($event, 'pick')"
+                >
+              </label>
+              <label class="btn">
+                {{ busyLabel('selfie', 'Ambil selfie') }}
+                <input
+                  ref="selfieInput"
+                  class="sr-only"
+                  type="file"
+                  accept="image/*"
+                  capture="user"
+                  :disabled="busy !== ''"
+                  @change="upload($event, 'selfie')"
+                >
+              </label>
+            </div>
             <button
               v-if="person.hasPhoto"
               class="btn btn-danger"
               type="button"
+              :disabled="busy !== ''"
               @click="removePhoto"
             >
               Hapus foto
@@ -44,11 +60,18 @@
           </div>
         </div>
         <p class="small muted">
-          JPG, PNG, atau WebP. Maksimal 2 MB. Foto hanya terlihat oleh anggota yang sudah masuk.
+          JPG, PNG, atau WebP. Foto otomatis diperkecil sebelum diunggah. Foto hanya terlihat oleh anggota yang sudah masuk.
+        </p>
+        <p
+          class="small muted"
+          role="status"
+        >
+          {{ busyStatus }}
         </p>
         <p
           v-if="photoError"
           class="field-error"
+          role="alert"
         >
           {{ photoError }}
         </p>
@@ -144,6 +167,7 @@
 
 <script setup lang="ts">
 import { isPrivatePerson, type PrivateMarriage } from '#shared/types/family'
+import { PHOTO_MAX_UPLOAD_BYTES } from '#shared/utils/photo'
 
 definePageMeta({ middleware: 'auth' })
 
@@ -162,7 +186,13 @@ const myMarriages = computed(() =>
 )
 const partnerName = (m: PrivateMarriage) => byId.value.get(m.husbandId === id.value ? m.wifeId : m.husbandId)?.fullName ?? '—'
 
-const uploading = ref(false)
+type PhotoSource = 'pick' | 'selfie'
+const busy = ref<'' | 'compress' | 'upload'>('')
+const busySource = ref<PhotoSource>('pick')
+const pickInput = ref<HTMLInputElement | null>(null)
+const selfieInput = ref<HTMLInputElement | null>(null)
+/** Text for the photo status line; empty when idle so screen readers announce each change. */
+const busyStatus = computed(() => busy.value === 'compress' ? 'Memproses foto…' : busy.value === 'upload' ? 'Mengunggah…' : '')
 const photoError = ref('')
 const marriageError = ref('')
 const deleteError = ref('')
@@ -173,28 +203,41 @@ async function save(body: Record<string, unknown>) {
   await navigateTo(`/k/${slug.value}/orang/${id.value}`)
 }
 
-async function upload(e: Event) {
+/** Labels the button that started the current photo action with its progress; others keep their text. */
+function busyLabel(source: PhotoSource, idle: string) {
+  if (busy.value === '' || busySource.value !== source) return idle
+  return busy.value === 'compress' ? 'Memproses foto…' : 'Mengunggah…'
+}
+
+/** Compresses the chosen or captured photo in the browser, then uploads it as `photo.jpg`. */
+async function upload(e: Event, source: PhotoSource) {
   const input = e.target as HTMLInputElement
   const file = input.files?.[0]
   input.value = ''
-  if (!file) return
+  if (!file || busy.value !== '') return
   photoError.value = ''
-  if (file.size > 2 * 1024 * 1024) {
-    photoError.value = 'Ukuran foto maksimal 2 MB'
-    return
-  }
-  const fd = new FormData()
-  fd.append('photo', file)
-  uploading.value = true
+  busySource.value = source
+  busy.value = 'compress'
   try {
+    const blob = await compressPhoto(file)
+    if (blob.size > PHOTO_MAX_UPLOAD_BYTES) {
+      photoError.value = 'Ukuran foto maksimal 2 MB'
+      return
+    }
+    const fd = new FormData()
+    fd.append('photo', blob, 'photo.jpg')
+    busy.value = 'upload'
     await $fetch(`/api/v1/persons/${id.value}/photo`, { method: 'POST', body: fd })
     await refresh()
   }
   catch (err) {
-    photoError.value = apiErrorMessage(err, 'Gagal mengunggah foto')
+    photoError.value = err instanceof PhotoError ? err.message : apiErrorMessage(err, 'Gagal mengunggah foto')
   }
   finally {
-    uploading.value = false
+    busy.value = ''
+    await nextTick()
+    const trigger = source === 'pick' ? pickInput.value : selfieInput.value
+    trigger?.focus()
   }
 }
 
@@ -245,6 +288,8 @@ async function removePerson() {
 .back { display: inline-flex; min-height: 44px; align-items: center; text-decoration: none; color: var(--text-muted); }
 .mt0 { margin-top: 0; }
 .photo-row { display: flex; gap: 16px; align-items: center; }
+.btn:has(input:disabled) { opacity: 0.6; cursor: not-allowed; }
+.btn:has(input:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; }
 .marriage + .marriage { margin-top: 12px; }
 .marriage .btn { margin-top: 8px; }
 .danger { margin-top: 24px; border-color: var(--danger); }
