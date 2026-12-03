@@ -19,7 +19,7 @@
 
     <template v-else-if="person">
       <section class="hero">
-        <PersonAvatar
+        <PersonPhotoZoom
           :person="person"
           size="lg"
         />

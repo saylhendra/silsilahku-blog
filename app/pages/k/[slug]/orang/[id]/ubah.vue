@@ -18,7 +18,7 @@
           Foto
         </h2>
         <div class="photo-row">
-          <PersonAvatar
+          <PersonPhotoZoom
             :person="person"
             size="lg"
           />
