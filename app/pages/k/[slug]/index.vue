@@ -89,6 +89,10 @@
             :to="`/k/${slug}/bagan`"
             class="btn"
           >Bagan silsilah (cetak)</NuxtLink>
+          <NuxtLink
+            :to="`/k/${slug}/galeri`"
+            class="btn"
+          >Galeri keluarga</NuxtLink>
         </div>
       </div>
 

@@ -31,3 +31,33 @@ export function fitWithin(width: number, height: number, maxEdge: number = PHOTO
     height: Math.max(1, Math.round(height * scale)),
   }
 }
+
+/** Max photos per person, the main profile photo included. */
+export const PERSON_PHOTO_MAX_TOTAL = 5
+/** Max extra photos per person: the main profile photo counts as 1 of PERSON_PHOTO_MAX_TOTAL. */
+export const PERSON_EXTRA_PHOTO_MAX = PERSON_PHOTO_MAX_TOTAL - 1
+/** Max photos in a family gallery. */
+export const FAMILY_GALLERY_MAX = 5
+
+/**
+ * How many more photos fit under a limit. Never negative.
+ * @param count Photos already stored: an integer >= 0.
+ * @param max The limit: an integer >= 0.
+ * @returns `max - count`, or 0 when the limit is reached or exceeded.
+ * @throws {RangeError} If count or max is not an integer >= 0.
+ */
+export function photoSlotsLeft(count: number, max: number): number {
+  for (const value of [count, max]) {
+    if (!Number.isInteger(value) || value < 0) throw new RangeError('count and max must be integers >= 0')
+  }
+  return Math.max(0, max - count)
+}
+
+/**
+ * URL of a gallery photo (a person's extra photo or a family gallery photo). Photos are public (D3).
+ * @param id The photo id (UUID) as returned by the photo list endpoints.
+ * @returns The path of the serving endpoint.
+ */
+export function galleryPhotoUrl(id: string): string {
+  return `/api/v1/photos/${encodeURIComponent(id)}`
+}

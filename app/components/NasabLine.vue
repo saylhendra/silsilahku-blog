@@ -8,9 +8,9 @@
       :key="father.id"
       class="link"
     ><span class="muted">{{ word }}</span> {{ father.fullName }}<span
-      v-if="index < 2"
+      v-if="showRelation && index < 3"
       class="muted"
-    > ({{ index === 0 ? 'ayah' : 'kakek' }})</span></span>
+    > ({{ ancestorLabels[index] }})</span></span>
   </span>
 </template>
 
@@ -21,7 +21,12 @@ const props = withDefaults(defineProps<{
   person: NasabPerson
   byId: ReadonlyMap<string, NasabPerson>
   depth?: number
-}>(), { depth: 1 })
+  /** Show the (ayah)/(kakek)/(buyut) labels after each name. */
+  showRelation?: boolean
+}>(), { depth: 1, showRelation: true })
+
+/** Relationship label per link: father, grandfather, great-grandfather. */
+const ancestorLabels = ['ayah', 'kakek', 'buyut']
 
 const links = computed(() => paternalLinks(props.person, props.byId, props.depth))
 </script>

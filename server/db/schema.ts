@@ -130,3 +130,19 @@ export const auditLog = pgTable(
   },
   t => [index('audit_created_idx').on(t.createdAt, t.id), index('audit_entity_idx').on(t.entity, t.entityId)],
 )
+
+// Extra photos: a person's extra photos (person_id set) or the family gallery (person_id null).
+// The main profile photo stays in persons.photo_path. Limits are enforced by the API.
+export const photos = pgTable(
+  'photos',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    familyId: uuid('family_id').notNull().references(() => families.id, { onDelete: 'cascade' }),
+    personId: uuid('person_id').references(() => persons.id, { onDelete: 'cascade' }),
+    // Server-chosen random name under runtimeConfig.uploadDir. Never sent to the client.
+    fileName: varchar('file_name', { length: 200 }).notNull(),
+    createdBy: uuid('created_by').references((): AnyPgColumn => users.id, { onDelete: 'set null' }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  t => [index('photos_person_idx').on(t.personId), index('photos_family_idx').on(t.familyId)],
+)
