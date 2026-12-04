@@ -85,6 +85,10 @@
           >
             Daftar anggota
           </button>
+          <NuxtLink
+            :to="`/k/${slug}/bagan`"
+            class="btn"
+          >Bagan silsilah (cetak)</NuxtLink>
         </div>
       </div>
 

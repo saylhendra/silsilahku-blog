@@ -17,10 +17,10 @@
 </template>
 
 <script setup lang="ts">
-import type { PersonView } from '#shared/types/family'
+import type { PublicPerson } from '#shared/types/family'
 import { personPhotoUrl } from '#shared/utils/person-photo'
 
-const props = withDefaults(defineProps<{ person: PersonView, size?: 'sm' | 'md' | 'tree' | 'lg' }>(), { size: 'md' })
+const props = withDefaults(defineProps<{ person: Pick<PublicPerson, 'id' | 'fullName' | 'gender' | 'hasPhoto' | 'photoVersion'>, size?: 'sm' | 'md' | 'tree' | 'lg' | 'chart' }>(), { size: 'md' })
 const emit = defineEmits<{ error: [] }>()
 const failed = ref(false)
 const imgEl = ref<HTMLImageElement | null>(null)
@@ -55,6 +55,7 @@ const photoUrl = computed(() => (failed.value ? null : personPhotoUrl(props.pers
 .md { width: 40px; height: 40px; font-size: 0.85rem; }
 .tree { width: clamp(48px, 6vw, 60px); aspect-ratio: 1; font-size: 1rem; }
 .lg { width: 96px; height: 96px; font-size: 1.75rem; }
+.chart { width: var(--chart-avatar, 72px); aspect-ratio: 1; font-size: 1.25rem; }
 .g-L { border-color: color-mix(in srgb, var(--text) 25%, var(--border)); }
 .g-P { border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); }
 </style>
