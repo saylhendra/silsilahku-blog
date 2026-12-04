@@ -181,12 +181,16 @@ const LABELS: Record<string, string> = {
   'person.delete': 'menghapus anggota',
   'person.photo_upload': 'mengunggah foto',
   'person.photo_delete': 'menghapus foto',
+  'person.gallery_add': 'menambah foto tambahan',
+  'person.gallery_delete': 'menghapus foto tambahan',
   'marriage.create': 'mencatat pernikahan',
   'marriage.update': 'mengubah pernikahan',
   'marriage.delete': 'menghapus pernikahan',
   'invite.create': 'membuat undangan',
   'user.register': 'mendaftar',
   'family.create': 'membuat keluarga',
+  'family.gallery_add': 'menambah foto galeri',
+  'family.gallery_delete': 'menghapus foto galeri',
 }
 const actionLabel = (entity: string, action: string) => LABELS[`${entity}.${action}`] ?? `${entity} ${action}`
 function subject(a: AuditRow): string {

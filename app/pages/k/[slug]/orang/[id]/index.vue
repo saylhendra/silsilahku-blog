@@ -22,6 +22,7 @@
         <PersonPhotoZoom
           :person="person"
           size="lg"
+          :extra-urls="extraUrls"
         />
         <div>
           <h1>
@@ -55,6 +56,7 @@
           </p>
         </div>
       </section>
+      <PersonPhotoSection :person="person" />
 
       <section
         v-if="detail"
@@ -164,6 +166,7 @@
               :person="c.person"
               :slug="slug"
               :by-id="byId"
+              :depth="3"
               :label="c.person.birthOrder ? `Anak ke-${c.person.birthOrder}` : 'Anak'"
             />
           </ul>
@@ -192,6 +195,7 @@
             :person="s"
             :slug="slug"
             :by-id="byId"
+            :show-relation="false"
             label="Saudara kandung"
           />
           <PersonRow
@@ -200,6 +204,7 @@
             :person="s"
             :slug="slug"
             :by-id="byId"
+            :show-relation="false"
             label="Saudara se-ayah/se-ibu"
           />
         </ul>
@@ -248,6 +253,7 @@ const { loggedIn } = useUserSession()
 const { data, error, persons, byId } = useFamily(slug)
 
 const person = computed(() => byId.value.get(id.value) ?? null)
+const { urls: extraUrls } = usePhotoList(() => `/api/v1/persons/${id.value}/photos`)
 const age = computed(() => person.value && ageLabel(person.value))
 const detail = computed(() => (person.value && isPrivatePerson(person.value) ? person.value : null))
 const father = computed(() => (person.value?.fatherId ? byId.value.get(person.value.fatherId) : undefined))

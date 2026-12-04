@@ -76,6 +76,7 @@
           {{ photoError }}
         </p>
       </section>
+      <PersonExtraPhotos :person-id="person.id" />
 
       <h2>Data diri</h2>
       <PersonForm

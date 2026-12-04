@@ -19,6 +19,8 @@
         <NasabLine
           :person="person"
           :by-id="byId"
+          :depth="depth"
+          :show-relation="showRelation"
         />
       </span>
     </NuxtLink>
@@ -28,7 +30,7 @@
 <script setup lang="ts">
 import type { PersonView } from '#shared/types/family'
 
-defineProps<{ person: PersonView, slug: string, byId: ReadonlyMap<string, PersonView>, label: string }>()
+withDefaults(defineProps<{ person: PersonView, slug: string, byId: ReadonlyMap<string, PersonView>, label: string, depth?: number, showRelation?: boolean }>(), { depth: 1, showRelation: true })
 </script>
 
 <style scoped>
