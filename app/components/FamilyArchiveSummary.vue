@@ -118,10 +118,10 @@ const composition = computed(() => {
 </script>
 
 <style scoped>
-.archive { margin-top: 1rem; }
+.archive { margin-top: 10px; padding: 6px 18px; font-size: .92rem; }
 summary { cursor: pointer; min-height: 44px; align-content: center; }
 summary::marker { color: var(--accent); }
-summary span { display: block; margin-left: 1.2em; }
+summary span { display: inline-block; margin-left: 1em; font-size: .9em; }
 h3 { font-size: 1.05rem; margin: 1rem 0 .25rem; }
 dl { margin: 0; }
 dl > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .25rem 1rem; padding: .55rem 0; border-bottom: 1px solid var(--border); }

@@ -103,18 +103,27 @@ function toggle() {
 .row { border-bottom: 1px solid var(--border); padding: 6px 0; }
 .person:hover { background: var(--bg-alt); }
 .toggle, .toggle-spacer { flex: none; width: 44px; height: 44px; }
+.toggle[aria-expanded=true] { background: var(--bg-alt); color: var(--accent); border-color: transparent; }
 .toggle {
   border: 1px solid var(--border); border-radius: 50%; background: var(--surface);
   color: var(--text); font: inherit; font-size: 1.1rem; line-height: 1; cursor: pointer;
 }
 .person { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 6px 4px; text-decoration: none; border-radius: 8px; }
+.person::after { content: '›'; margin-left: auto; padding-right: 6px; font-size: 1.35rem; color: var(--text-muted); }
 .text { min-width: 0; display: flex; flex-direction: column; }
 .name { font-weight: 600; overflow-wrap: anywhere; }
+.badge-gen { font-weight: 600; color: var(--accent); }
 .meta { overflow-wrap: anywhere; }
 .birth-order { color: var(--text); white-space: nowrap; }
 .union { margin-left: 17px; padding-left: 12px; border-left: 2px solid var(--border); }
 .union.compact { margin-left: 0; padding-left: 0; border-left: 0; }
 @media (max-width: 560px) { .union { margin-left: 5px; padding-left: 4px; } }
-.union-label { margin: 4px 0 0; font-style: italic; }
+.union-label { margin: 4px 0 0; padding: 6px 10px; background: var(--bg-alt); border-radius: 8px; overflow-wrap: anywhere; }
 .children { margin: 0; padding: 0; }
+@media (max-width: 480px) {
+  .person { gap: 7px; }
+  .person::after { display: none; }
+  .toggle-spacer { width: 14px; }
+  .birth-order { white-space: normal; }
+}
 </style>
