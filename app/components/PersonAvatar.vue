@@ -53,9 +53,9 @@ const photoUrl = computed(() => (failed.value ? null : personPhotoUrl(props.pers
 .avatar img { width: 100%; height: 100%; object-fit: cover; }
 .sm { width: 32px; height: 32px; font-size: 0.75rem; }
 .md { width: 40px; height: 40px; font-size: 0.85rem; }
-.tree { width: clamp(48px, 6vw, 60px); aspect-ratio: 1; font-size: 1rem; }
+.tree { width: clamp(38px, 6vw, 52px); aspect-ratio: 1; font-size: 1rem; }
 .lg { width: 96px; height: 96px; font-size: 1.75rem; }
 .chart { width: var(--chart-avatar, 72px); aspect-ratio: 1; font-size: 1.25rem; }
-.g-L { border-color: color-mix(in srgb, var(--text) 25%, var(--border)); }
-.g-P { border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); }
+.g-L { color: var(--accent); border-color: transparent; }
+.g-P { background: color-mix(in srgb, #eaa348 20%, var(--surface)); border-color: transparent; }
 </style>

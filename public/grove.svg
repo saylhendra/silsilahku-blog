@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 220">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#235950"/><stop offset="1" stop-color="#98b690"/>
+    </linearGradient>
+    <linearGradient id="mist">
+      <stop stop-color="#12453e"/><stop offset=".48" stop-color="#12453e" stop-opacity="0"/>
+    </linearGradient>
+    <g id="leaves">
+      <circle r="34"/><circle cx="-29" cy="6" r="22"/><circle cx="30" cy="4" r="24"/>
+      <circle cx="8" cy="12" r="23"/><circle cx="-14" cy="-14" r="23"/>
+    </g>
+    <g id="pine">
+      <path d="M0 0Q-15-5 0-62Q15-5 0 0M0-10v19" stroke="currentColor" fill="currentColor"/>
+    </g>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h500v220H0z"/>
+  <circle cx="230" cy="120" r="48" fill="#ffdb92"/>
+  <g fill="none" stroke="#ffedba" opacity=".28">
+    <circle cx="230" cy="120" r="59"/><circle cx="230" cy="120" r="73"/>
+  </g>
+  <path fill="#568979" d="M0 140Q64 90 142 136T312 131T500 110V220H0"/>
+  <path fill="#387363" d="M0 176Q90 200 224 149T500 168V220H0"/>
+  <path fill="#79a384" d="M0 145Q144 126 287 181T500 167V220H0"/>
+  <g color="#286154">
+    <use href="#pine" x="144" y="175"/><use href="#pine" transform="translate(160 174) scale(.7)"/>
+    <use href="#pine" x="470" y="168"/><use href="#pine" transform="translate(455 171) scale(.74)"/>
+  </g>
+  <path fill="#21594e" d="M0 156Q95 132 243 191T500 163V220H0"/>
+  <path fill="#0e3936" d="M0 191Q60 227 242 185T500 170V220H0"/>
+  <g fill="#103d35">
+    <path d="M323 170Q352 159 340 102L307 79L344 95L356 45L355 115L420 72L365 119Q341 160 383 169Z"/>
+    <path d="M347 135Q302 135 284 89Q308 128 347 126M375 113Q411 111 422 94Q412 117 364 120"/>
+  </g>
+  <g fill="#8eae70"><use href="#leaves" x="320" y="61"/><use href="#leaves" x="369" y="51"/></g>
+  <g fill="#568b60"><use href="#leaves" x="300" y="79"/><use href="#leaves" x="402" y="69"/><use href="#leaves" x="351" y="57"/></g>
+  <g fill="#24634d"><use href="#leaves" transform="translate(285 91) scale(.77 .52)"/><use href="#leaves" x="367" y="70"/><use href="#leaves" transform="translate(425 87) scale(.72 .58)"/></g>
+  <g fill="#144b40"><use href="#leaves" transform="translate(314 80) scale(.8 .55)"/><use href="#leaves" transform="translate(392 84) scale(.92 .61)"/></g>
+  <path fill="none" stroke="#163f38" stroke-width="2" stroke-linecap="round" d="M153 59q8-2 12 5q2-8 10-10M183 44q6 0 8 4q3-6 8-6M202 66q5-1 8 3q2-5 7-6"/>
+  <path fill="url(#mist)" d="M0 0h500v220H0z"/>
+</svg>

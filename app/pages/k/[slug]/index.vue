@@ -23,6 +23,7 @@
     <template v-else-if="data">
       <header class="family-head">
         <div class="head-copy">
+          <span class="eyebrow">Silsilah keluarga</span>
           <h1>{{ data.family.name }}</h1>
           <p v-if="data.family.description">
             {{ data.family.description }}
@@ -30,12 +31,6 @@
           <p class="family-stats">
             {{ persons.length }} profil tercatat <span v-if="maxGeneration"> · {{ maxGeneration }} generasi</span>
           </p>
-        </div>
-        <div
-          aria-hidden="true"
-          class="tree-mark"
-        >
-          <i /><i /><i />
         </div>
       </header>
       <FamilyArchiveSummary
@@ -46,24 +41,29 @@
       />
 
       <div class="browse">
-        <label for="search">Cari anggota keluarga</label>
+        <label
+          class="sr-only"
+          for="search"
+        >Cari anggota keluarga</label>
         <div class="search-row">
+          <BrowseIcon name="search" />
           <input
             id="search"
             ref="searchInput"
             v-model="query"
             class="input"
             type="search"
-            placeholder="Nama lengkap atau nama panggilan"
+            placeholder="Cari nama atau panggilan"
             autocomplete="off"
           >
           <button
             v-if="query"
             type="button"
-            class="btn"
+            class="clear"
+            aria-label="Hapus pencarian"
             @click="clearSearch"
           >
-            Hapus pencarian
+            <BrowseIcon name="close" />
           </button>
         </div>
         <div
@@ -76,23 +76,33 @@
             :aria-pressed="!directory && !searching"
             @click="changeView(false)"
           >
-            Pohon silsilah
+            <BrowseIcon name="tree" />
+            Pohon
           </button>
           <button
             class="btn"
             :aria-pressed="directory && !searching"
             @click="changeView(true)"
           >
-            Daftar anggota
+            <BrowseIcon name="people" />
+            Anggota
           </button>
           <NuxtLink
             :to="`/k/${slug}/bagan`"
             class="btn"
-          >Bagan silsilah (cetak)</NuxtLink>
+            aria-label="Bagan silsilah (cetak)"
+          >
+            <BrowseIcon name="chart" />
+            Bagan
+          </NuxtLink>
           <NuxtLink
             :to="`/k/${slug}/galeri`"
             class="btn"
-          >Galeri keluarga</NuxtLink>
+            aria-label="Galeri keluarga"
+          >
+            <BrowseIcon name="gallery" />
+            Galeri
+          </NuxtLink>
         </div>
       </div>
 
@@ -143,11 +153,14 @@
         </p>
       </section>
 
-      <section v-else>
+      <section
+        v-else
+        class="tree-view"
+      >
         <h2>Pohon silsilah</h2>
         <template v-if="tree">
           <p class="muted">
-            Pilih nama untuk melihat profil. Gunakan tombol + untuk melihat keturunannya.
+            Pilih nama untuk melihat profil atau + untuk membuka cabang.
           </p>
           <div
             v-if="maxGeneration > 1"
@@ -158,14 +171,14 @@
               type="button"
               @click="expandAll"
             >
-              Buka semua cabang
+              Buka semua
             </button>
             <button
               class="btn"
               type="button"
               @click="collapseAll"
             >
-              Tutup semua cabang
+              Tutup semua
             </button>
           </div>
           <ul class="tree card">
@@ -274,29 +287,4 @@ const results = computed(() => {
 })
 </script>
 
-<style scoped>
-.family-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: clamp(20px, 4vw, 40px); background: #244c40; color: #fff9e9; border-radius: 18px; }
-.head-copy { min-width: 0; overflow-wrap: anywhere; }
-.family-head h1 { margin: 0; font-size: clamp(1.8rem, 4vw, 2.7rem); }
-.family-head p { margin: .55rem 0 0; }
-.family-stats { color: #dbe8d7; }
-.tree-mark { position: relative; width: 94px; height: 64px; flex: none; color: #cfdaaf; }
-.tree-mark::before { content: ''; position: absolute; inset: 30px 14px 14px; border: 2px solid; border-bottom: 0; border-radius: 5px 5px 0 0; }
-.tree-mark::after { content: ''; position: absolute; left: 46px; top: 17px; height: 14px; border-left: 2px solid; }
-.tree-mark i { position: absolute; width: 20px; height: 20px; border: 2px solid; border-radius: 50%; background: #244c40; }
-.tree-mark i:first-child { left: 37px; }
-.tree-mark i:nth-child(2) { left: 5px; bottom: 0; }
-.tree-mark i:last-child { right: 5px; bottom: 0; }
-.browse { margin: 1.4rem 0; }
-.browse label { display: block; font-weight: 700; margin-bottom: 6px; }
-.search-row, .views { display: flex; flex-wrap: wrap; gap: 8px; }
-.search-row input { flex: 1 1 14rem; }
-.views { margin-top: 16px; }
-.views [aria-pressed=true] { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
-.tree { margin: 0; padding: clamp(6px, 2vw, 18px); }
-.tree-tools { margin-bottom: 12px; }
-.result-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.more { margin-top: 16px; }
-.text-action { background: none; border: 0; color: var(--accent); font: inherit; text-decoration: underline; min-height: 44px; cursor: pointer; }
-@media (max-width: 480px) { .tree-mark { display: none; } }
-</style>
+<style scoped src="~/assets/css/family.css"></style>
