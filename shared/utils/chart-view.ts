@@ -39,6 +39,21 @@ export function chartCardMeta(
   return parts
 }
 
+/**
+ * Short lines under the name on a 3D chart label: nickname, "Anak ke-N" and age, each only when
+ * known. A spouse has no birth order here, same rule as {@link chartCardMeta}.
+ * @param card A chart card.
+ * @param isSpouse True for a spouse card.
+ * @returns The lines in display order (may be empty).
+ */
+export function chartLabelLines(card: Pick<ChartCard, 'nickname' | 'birthOrder' | 'ageText'>, isSpouse = false): string[] {
+  const lines: string[] = []
+  if (card.nickname) lines.push(`(${card.nickname})`)
+  if (card.birthOrder !== null && !isSpouse) lines.push(`Anak ke-${card.birthOrder}`)
+  if (card.ageText) lines.push(card.ageText)
+  return lines
+}
+
 const jakartaLongDate = new Intl.DateTimeFormat('id-ID', {
   timeZone: 'Asia/Jakarta', day: 'numeric', month: 'long', year: 'numeric',
 })

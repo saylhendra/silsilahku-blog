@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { PrivatePerson } from '../shared/types/family'
 import { buildChartFor, type ChartNode } from '../shared/utils/chart'
-import { chartCardMeta, chartCardName, chartPrintDate, missingSpouseLabel } from '../shared/utils/chart-view'
+import { chartCardMeta, chartCardName, chartLabelLines, chartPrintDate, missingSpouseLabel } from '../shared/utils/chart-view'
 import { flatten, publicPersons } from './chart-fixtures'
 import { marriages } from './fixtures'
 
@@ -100,5 +100,21 @@ describe('chart page text for visitors and members (D5)', () => {
     for (const secret of ['1971', '2020-09-08', 'Kota Rahasia Contoh', 'Desa Rahasia Contoh', 'Catatan Rahasia Contoh', '2024-06-01']) {
       expect(text).not.toContain(secret)
     }
+  })
+})
+
+describe('chartLabelLines', () => {
+  const card = { nickname: 'Mbah Uji', birthOrder: 2, ageText: 'Usia 51 tahun' }
+
+  it('lists nickname, birth order and age', () => {
+    expect(chartLabelLines(card)).toEqual(['(Mbah Uji)', 'Anak ke-2', 'Usia 51 tahun'])
+  })
+
+  it('leaves out the birth order of a spouse', () => {
+    expect(chartLabelLines(card, true)).toEqual(['(Mbah Uji)', 'Usia 51 tahun'])
+  })
+
+  it('leaves out unknown values', () => {
+    expect(chartLabelLines({ nickname: null, birthOrder: null, ageText: null })).toEqual([])
   })
 })

@@ -22,14 +22,21 @@
           :class="{ spouse: person.isSpouse, reference: person.isReference, selected: person.index === selected }"
           :tabindex="person.index === (selected ?? 0) ? 0 : -1"
           :aria-pressed="person.index === selected"
-          :aria-label="`${chartCardName(person.card)}, ${person.isSpouse ? 'pasangan, ' : ''}generasi ${person.card.generation}`"
+          :aria-label="spokenLabel(person)"
           @click="select(person.index)"
         >
           <PersonAvatar
             :person="{ ...person.card, hasPhoto: showPhoto && person.card.hasPhoto }"
             size="chart"
           />
-          <span class="label">{{ chartCardName(person.card) }}</span>
+          <span class="label">
+            <span class="name">{{ chartCardName(person.card) }}</span>
+            <span
+              v-for="line in chartLabelLines(person.card, person.isSpouse)"
+              :key="line"
+              class="extra"
+            >{{ line }}</span>
+          </span>
         </button>
       </div>
       <div class="tools">
@@ -79,8 +86,8 @@
 
 <script setup lang="ts">
 import type { ChartNode } from '#shared/utils/chart'
-import { chartCardName } from '#shared/utils/chart-view'
-import { layoutOrbit, orbitNeighbor, orbitRelated, orbitTour, type OrbitDirection } from '#shared/utils/chart-orbit'
+import { chartCardName, chartLabelLines } from '#shared/utils/chart-view'
+import { layoutOrbit, orbitNeighbor, orbitRelated, orbitTour, type OrbitDirection, type OrbitPerson } from '#shared/utils/chart-orbit'
 import { clampNumber, focalLength, overviewCamera, projectPoint, type OrbitCamera } from '#shared/utils/orbit-camera'
 import { depthOpacity, drawOrbit, readOrbitColors, type OrbitColors } from '~/utils/draw-orbit'
 
@@ -100,6 +107,12 @@ let observer: ResizeObserver | null = null
 let darkMode: MediaQueryList | null = null
 
 const { camera, spinning, flyTo, zoomBy, setSpinning, setLimits, redraw, prefersCalm } = useOrbitCamera(stage, draw)
+
+/** Screen reader text of a person: name, role, generation, then the label lines. */
+function spokenLabel({ card, isSpouse }: OrbitPerson) {
+  const role = isSpouse ? ['pasangan'] : []
+  return [chartCardName(card), ...role, `generasi ${card.generation}`, ...chartLabelLines(card, isSpouse)].join(', ')
+}
 
 /** Keeps the button element of a person; positions are written to it directly, per frame. */
 function setToken(index: number, el: unknown) {
@@ -121,9 +134,12 @@ function draw(camera: OrbitCamera) {
     const scale = clampNumber(p.scale, 0.45, 1.5)
     const highlighted = related.value?.has(person.index) ?? false
     el.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px) scale(${scale.toFixed(3)})`
+    // Labels of relatives shrink less than the photos, so they stay readable further away.
+    el.style.setProperty('--label-scale', (highlighted ? clampNumber(0.95 / scale, 1, 1.6) : 1).toFixed(3))
     el.style.zIndex = String(Math.round(p.scale * 1000) + (highlighted ? 5000 : 0))
     el.style.opacity = highlighted ? '1' : (depthOpacity(p.scale, reference) * (related.value ? 0.35 : 1)).toFixed(2)
-    el.classList.toggle('far', p.scale < 0.55 && !highlighted)
+    // Names only where they can be read: near the camera, or just the relatives of the selection.
+    el.classList.toggle('far', !highlighted && (related.value !== null || p.scale < 0.55))
   }
 }
 
@@ -152,12 +168,14 @@ function select(index: number) {
   if (!person) return
   spinning.value = false
   selected.value = index
+  // With children: look a little lower and from further away, so their labels fit in the frame.
+  const [drop, distance] = person.children.length ? [105, isNarrow() ? 1.85 : 1.5] : [50, isNarrow() ? 1.6 : 1.15]
   flyTo({
-    x: person.x, y: person.y - 50, z: person.z,
+    x: person.x, y: person.y - drop, z: person.z,
     // The root couple stands around the centre: look at them side by side.
     yaw: person.level === 0 ? 0 : person.angle,
     pitch: 0.3,
-    distance: focalLength(viewport) * (isNarrow() ? 1.6 : 1.15),
+    distance: focalLength(viewport) * distance,
   })
 }
 
@@ -252,15 +270,21 @@ watch(layout, () => nextTick(overview))
 .token.selected :deep(.avatar) { outline: 4px solid var(--accent); outline-offset: 3px; }
 .token :deep(img) { pointer-events: none; }
 .label {
-  position: absolute; left: 50%; top: calc(100% + 5px); width: max-content; max-width: 118px;
-  padding: 2px 7px; transform: translateX(-50%); border-radius: 8px;
+  position: absolute; left: 50%; top: calc(100% + 5px); width: max-content;
+  /* Never wider on screen than the space between two people. */
+  max-width: calc(112px / var(--label-scale, 1));
+  padding: 2px 5px; transform: translateX(-50%) scale(var(--label-scale, 1)); transform-origin: top; border-radius: 8px;
   background: var(--surface); box-shadow: 0 1px 4px rgb(0 0 0 / 14%);
-  font-size: 12.5px; font-weight: 600; line-height: 1.25; text-align: center;
-  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
+  font-size: 12.5px; line-height: 1.25; text-align: center; overflow-wrap: anywhere;
 }
+.name {
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden;
+  font-weight: 600;
+}
+.extra { display: block; font-size: 12px; }
 .token.selected .label { background: var(--accent); color: var(--accent-text); }
 .token.far .label { display: none; }
-.tools { position: absolute; right: 10px; bottom: 10px; z-index: 1; display: flex; gap: 6px; }
+.tools { position: absolute; right: 10px; top: 10px; z-index: 1; display: flex; gap: 6px; }
 .tool { min-width: 44px; min-height: 44px; padding: 0 10px; }
 .tool.wide { padding: 0 12px; }
 /* Phones: buttons below the chart, so they do not cover the lowest generation. */
