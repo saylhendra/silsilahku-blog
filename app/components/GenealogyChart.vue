@@ -24,6 +24,23 @@
 
     <template v-if="chart">
       <div class="controls">
+        <div
+          class="btn-row"
+          role="group"
+          aria-label="Tampilan bagan"
+        >
+          <button
+            v-for="option in views"
+            :key="option.value"
+            type="button"
+            class="btn"
+            :class="{ 'btn-primary': view === option.value }"
+            :aria-pressed="view === option.value"
+            @click="view = option.value"
+          >
+            {{ option.label }}
+          </button>
+        </div>
         <label
           class="photo-toggle"
           for="chart-show-photos"
@@ -38,16 +55,34 @@
         <button
           type="button"
           class="btn"
+          :disabled="printing"
           @click="printChart"
         >
           Cetak / Simpan PDF
         </button>
       </div>
-      <p class="scroll-hint small muted">
+      <ClientOnly v-if="view === '3d'">
+        <ChartOrbit
+          class="orbit-view"
+          :chart="chart"
+          :slug="slug"
+          :show-photo="showPhotos"
+        />
+        <template #fallback>
+          <LoadingSkeleton message="Menyiapkan bagan 3D…" />
+        </template>
+      </ClientOnly>
+      <p
+        v-else
+        class="scroll-hint small muted"
+      >
         Geser ke samping untuk melihat generasi berikutnya.
       </p>
+      <!-- Always in the page: printing uses this chart, also from the 3D view. -->
       <div
+        ref="flatChart"
         class="chart-scroll"
+        :class="{ 'print-only': view === '3d' }"
         :style="{ '--gens': stats.generations }"
       >
         <ul
@@ -77,6 +112,11 @@ import { chartPrintDate } from '#shared/utils/chart-view'
 
 const props = defineProps<{ chart: ChartNode | null, familyName: string, slug: string }>()
 
+const views = [{ value: '3d', label: '3D' }, { value: '2d', label: '2D' }] as const
+/** Chart on screen; the printed chart is always the 2D one. */
+const view = ref<'3d' | '2d'>('3d')
+const flatChart = ref<HTMLElement | null>(null)
+const printing = ref(false)
 const showPhotos = ref(true)
 /** Print date (Asia/Jakarta calendar, D4); set only after mount so server and client HTML match. */
 const printedOn = ref('')
@@ -87,8 +127,18 @@ onMounted(() => {
   printedOn.value = chartPrintDate()
 })
 
-/** Opens the browser print dialog (print or save as PDF, D5). */
-function printChart() {
+/**
+ * Opens the browser print dialog (print or save as PDF, D5). Photos of the 2D chart load lazily
+ * and may not be there yet while it is hidden, so they are loaded first (3 seconds at most).
+ */
+async function printChart() {
+  printing.value = true
+  const photos = [...flatChart.value?.querySelectorAll('img') ?? []].map((img) => {
+    img.loading = 'eager'
+    return img.decode().catch(() => {})
+  })
+  await Promise.race([Promise.all(photos), new Promise(resolve => setTimeout(resolve, 3000))])
+  printing.value = false
   window.print()
 }
 </script>
@@ -111,10 +161,11 @@ function printChart() {
   /* Inline padding >= 6px: room for the 3px focus outline + 2px offset of the first card. */
   border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg);
 }
+@media screen { .print-only { display: none; } }
 .chart { margin: 0; padding: 0; width: max-content; list-style: none; }
 
 @media print {
-  .controls, .scroll-hint { display: none; }
+  .controls, .scroll-hint, .orbit-view { display: none; }
   .printed { display: block; }
   .chart-head { margin-bottom: 6mm; }
   .chart-scroll {
