@@ -8,6 +8,7 @@ export default defineEventHandler(async (event) => {
   const db = useDb()
   const [current] = await db.select().from(schema.marriages).where(eq(schema.marriages.id, id)).limit(1)
   if (!current) throw createError({ status: 404, message: 'Pernikahan tidak ditemukan' })
+  await requirePersonAccess(db, user, current.familyId, [current.husbandId, current.wifeId])
   const marriedOn = patch.marriedOn === undefined ? current.marriedOn : patch.marriedOn
   const endedOn = patch.endedOn === undefined ? current.endedOn : patch.endedOn
   if (marriedOn && endedOn && endedOn < marriedOn) {

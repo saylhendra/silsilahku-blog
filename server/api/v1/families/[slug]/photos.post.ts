@@ -5,6 +5,7 @@ export default defineEventHandler(async (event) => {
   const user = await requireMember(event)
   const slug = getRouterParam(event, 'slug') ?? ''
   const family = await findFamilyBySlug(useDb(), slug)
+  await requireTreeAccess(useDb(), user, family.id)
   const created = await addPhotoFromUpload(event, {
     familyId: family.id,
     personId: null,

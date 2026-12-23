@@ -12,7 +12,7 @@
       <p>{{ error.statusCode === 404 ? 'Keluarga tidak ditemukan.' : 'Data keluarga belum bisa dimuat.' }}</p>
       <NuxtLink
         v-if="error.statusCode === 404"
-        to="/"
+        to="/?pilih"
         class="btn"
       >Pilih keluarga</NuxtLink>
       <button

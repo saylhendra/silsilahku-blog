@@ -25,7 +25,27 @@
           class="input"
         >
           <option value="member">Anggota (boleh menambah dan mengubah data)</option>
-          <option value="admin">Admin (juga menghapus dan mengundang)</option>
+          <option value="admin">Admin (semua pohon, juga menghapus dan mengundang)</option>
+        </select>
+      </label>
+      <label
+        v-if="role === 'member'"
+        class="field"
+      >
+        <span>Pohon keluarga</span>
+        <select
+          v-model="familyId"
+          class="input"
+        >
+          <option
+            value=""
+            disabled
+          >Pilih pohon…</option>
+          <option
+            v-for="f in families"
+            :key="f.id"
+            :value="f.id"
+          >{{ f.name }}</option>
         </select>
       </label>
       <button
@@ -65,6 +85,19 @@
       </p>
     </section>
 
+    <section class="card stack new-family">
+      <h2 class="mt0">
+        Buat keluarga baru
+      </h2>
+      <p class="small muted">
+        Untuk keluarga yang belum punya anggota di sini. Kalau leluhurnya sudah tercatat, buka profilnya lalu pilih “Buat pohon baru dari sini”, supaya datanya tidak dobel. Setelah dibuat, undang anggotanya atau atur di “Akses anggota”.
+      </p>
+      <NewTreeForm />
+    </section>
+
+    <AdminTrees />
+    <AdminMembers />
+
     <h2>Undangan terakhir</h2>
     <ul
       v-if="invites?.data.length"
@@ -76,7 +109,7 @@
         class="row"
       >
         <span>
-          <strong>{{ i.note || '(tanpa catatan)' }}</strong> <span class="chip">{{ i.role }}</span><br>
+          <strong>{{ i.note || '(tanpa catatan)' }}</strong> <span class="chip">{{ i.familyName ?? i.role }}</span><br>
           <span class="small muted">
             <template v-if="i.usedAt">Dipakai oleh {{ i.usedByName ?? '—' }}</template>
             <template v-else-if="new Date(i.expiresAt) < new Date()">Kedaluwarsa</template>
@@ -136,12 +169,19 @@ if (user.value?.role !== 'admin') await navigateTo('/')
 
 const note = ref('')
 const role = ref<'member' | 'admin'>('member')
+const { families } = useAdminFamilies()
+const familyId = ref('')
+// One tree: no need to choose.
+watch(families, (list) => {
+  if (list.length === 1) familyId.value = list[0]!.id
+  else if (!list.some(f => f.id === familyId.value)) familyId.value = ''
+}, { immediate: true })
 const busy = ref(false)
 const message = ref('')
 const inviteUrl = ref('')
 const copied = ref(false)
 
-const { data: invites, refresh: refreshInvites } = await useFetch<{ data: { id: string, role: string, note: string | null, expiresAt: string, usedAt: string | null, usedByName: string | null }[] }>('/api/v1/admin/invites')
+const { data: invites, refresh: refreshInvites } = await useFetch<{ data: { id: string, role: string, note: string | null, familyName: string | null, expiresAt: string, usedAt: string | null, usedByName: string | null }[] }>('/api/v1/admin/invites')
 
 const audit = ref<AuditRow[]>([])
 const nextCursor = ref<string | null>(null)
@@ -157,13 +197,13 @@ async function createInvite() {
   message.value = ''
   copied.value = false
   try {
-    const res = await $fetch<{ data: { path: string } }>('/api/v1/admin/invites', { method: 'POST', body: { role: role.value, note: note.value } })
+    const res = await $fetch<{ data: { path: string } }>('/api/v1/admin/invites', { method: 'POST', body: { role: role.value, familyId: familyId.value, note: note.value } })
     inviteUrl.value = `${window.location.origin}${res.data.path}`
     note.value = ''
     await refreshInvites()
   }
   catch (err) {
-    message.value = apiErrorMessage(err)
+    message.value = apiFieldErrors(err).familyId ?? apiErrorMessage(err)
   }
   finally {
     busy.value = false
@@ -189,14 +229,19 @@ const LABELS: Record<string, string> = {
   'invite.create': 'membuat undangan',
   'user.register': 'mendaftar',
   'family.create': 'membuat keluarga',
+  'family.set_root': 'mengganti leluhur utama',
+  'family.join_people': 'menghubungkan data keluarga',
+  'family.rename': 'mengganti nama pohon',
+  'family.delete': 'menghapus pohon',
+  'user.set_access': 'mengatur akses',
   'family.gallery_add': 'menambah foto galeri',
   'family.gallery_delete': 'menghapus foto galeri',
 }
 const actionLabel = (entity: string, action: string) => LABELS[`${entity}.${action}`] ?? `${entity} ${action}`
 function subject(a: AuditRow): string {
   const pick = (v: unknown) => {
-    const o = v as { fullName?: string, person?: { fullName?: string } } | null
-    return o?.fullName ?? o?.person?.fullName
+    const o = v as { fullName?: string, name?: string, person?: { fullName?: string } } | null
+    return o?.fullName ?? o?.person?.fullName ?? o?.name
   }
   return pick(a.after) ?? pick(a.before) ?? ''
 }
@@ -206,6 +251,7 @@ const fmt = (d: string, time = false) =>
 
 <style scoped>
 .mt0 { margin-top: 0; }
+.new-family { margin-top: 16px; }
 .row { padding: 12px 4px; }
 .alert .btn { margin-top: 8px; }
 </style>

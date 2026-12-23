@@ -22,7 +22,8 @@ export default defineEventHandler(async (event) => {
       .where(and(eq(schema.invites.tokenHash, tokenHash), isNull(schema.invites.usedAt), gt(schema.invites.expiresAt, new Date())))
       .for('update')
       .limit(1)
-    if (!invite) throw createError({ status: 400, message: 'Undangan tidak valid atau sudah kedaluwarsa' })
+    // A member invite whose tree was deleted leads nowhere.
+    if (!invite || (invite.role === 'member' && !invite.familyId)) throw createError({ status: 400, message: 'Undangan tidak valid atau sudah kedaluwarsa' })
 
     const [existing] = await tx.select({ id: schema.users.id }).from(schema.users).where(eq(schema.users.email, input.email)).limit(1)
     if (existing) throw createError({ status: 409, message: 'Email sudah terdaftar' })
@@ -31,8 +32,9 @@ export default defineEventHandler(async (event) => {
       .insert(schema.users)
       .values({ email: input.email, name: input.name, passwordHash, role: invite.role })
       .returning({ id: schema.users.id, name: schema.users.name, role: schema.users.role })
+    if (invite.role === 'member') await tx.insert(schema.familyMembers).values({ userId: created!.id, familyId: invite.familyId! })
     await tx.update(schema.invites).set({ usedAt: new Date(), usedBy: created!.id }).where(eq(schema.invites.id, invite.id))
-    await writeAudit(tx, { userId: created!.id, entity: 'user', entityId: created!.id, action: 'register', after: { role: created!.role, inviteId: invite.id } })
+    await writeAudit(tx, { userId: created!.id, entity: 'user', entityId: created!.id, action: 'register', after: { role: created!.role, inviteId: invite.id, familyId: invite.familyId } })
     return created!
   })
 

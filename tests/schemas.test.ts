@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { inviteCreateSchema, loginSchema, marriageCreateSchema, personCreateSchema, personRecordSchema, personUpdateSchema, registerSchema, searchQuerySchema } from '../shared/schemas/family'
+import { inviteCreateSchema, loginSchema, marriageCreateSchema, peopleQuerySchema, personCreateSchema, personLinkSchema, personRecordSchema, personUpdateSchema, registerSchema, searchQuerySchema } from '../shared/schemas/family'
 
 const uuid = '0b9f2a4e-7c1d-4f3a-9b2e-1a2b3c4d5e6f'
 const uuid2 = '1c8e3b5f-8d2e-4a4b-8c3f-2b3c4d5e6f70'
@@ -34,6 +34,15 @@ describe('person schemas', () => {
     expect(personCreateSchema.safeParse({ fullName: 'Ahmad', gender: 'L', childOfId: 'x' }).success).toBe(false)
   })
 
+  it('links an existing person only with a relation to someone else', () => {
+    expect(personLinkSchema.safeParse({ personId: uuid, spouseOfId: uuid2 }).success).toBe(true)
+    expect(personLinkSchema.safeParse({ personId: uuid, fatherId: uuid2, motherId: '' }).success).toBe(true)
+    expect(personLinkSchema.safeParse({ personId: uuid }).success).toBe(false)
+    expect(personLinkSchema.safeParse({ personId: uuid, childOfId: uuid }).success).toBe(false)
+    expect(peopleQuerySchema.safeParse({ q: ' a ' }).success).toBe(false)
+    expect(peopleQuerySchema.safeParse({ q: 'ahmad', gender: 'L' }).success).toBe(true)
+  })
+
   it('rejects the same person as father and mother', () => {
     expect(personCreateSchema.safeParse({ fullName: 'Ahmad', gender: 'L', fatherId: uuid, motherId: uuid }).success).toBe(false)
   })
@@ -59,7 +68,9 @@ describe('other schemas', () => {
   })
 
   it('applies defaults to invite and search queries', () => {
-    expect(inviteCreateSchema.parse({})).toEqual({ role: 'member', expiresInDays: 7 })
+    expect(inviteCreateSchema.parse({ familyId: uuid })).toEqual({ role: 'member', familyId: uuid, expiresInDays: 7 })
+    expect(inviteCreateSchema.safeParse({}).success).toBe(false)
+    expect(inviteCreateSchema.parse({ role: 'admin', familyId: '' }).role).toBe('admin')
     expect(searchQuerySchema.parse({ limit: '5' })).toEqual({ q: '', limit: 5 })
   })
 })

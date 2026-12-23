@@ -43,7 +43,7 @@
       </p>
 
       <PhotoManager
-        v-if="loggedIn"
+        v-if="data.detailed"
         class="manage"
         :list-url="listUrl"
         :post-url="listUrl"
@@ -64,7 +64,6 @@ import { FAMILY_GALLERY_MAX } from '#shared/utils/photo'
 
 const route = useRoute()
 const slug = computed(() => String(route.params.slug))
-const { loggedIn } = useUserSession()
 const { data, error, refresh } = useFamily(slug)
 const listUrl = computed(() => `/api/v1/families/${encodeURIComponent(slug.value)}/photos`)
 const { data: listData, error: listError, urls, refresh: refreshList } = usePhotoList(listUrl)

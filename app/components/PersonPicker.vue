@@ -89,7 +89,7 @@
 </template>
 
 <script setup lang="ts">
-import type { Gender, PersonView } from '#shared/types/family'
+import { type Gender, isPrivatePerson, type PersonView } from '#shared/types/family'
 
 const props = defineProps<{
   label: string
@@ -108,7 +108,9 @@ const selected = computed(() => (model.value ? byId.value.get(model.value) ?? nu
 const results = computed(() => {
   const q = query.value.trim().toLowerCase()
   if (q.length < 2) return []
+  // Only people the user may edit: the server refuses links to anyone else.
   return props.persons
+    .filter(isPrivatePerson)
     .filter(p => (!props.gender || p.gender === props.gender) && p.id !== props.excludeId)
     .filter(p => p.fullName.toLowerCase().includes(q) || p.nickname?.toLowerCase().includes(q))
     .slice(0, 8)

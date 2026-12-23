@@ -11,8 +11,43 @@
     >
       {{ note }}
     </p>
+    <div
+      v-if="data && hasRelation"
+      class="btn-row modes"
+      role="group"
+      aria-label="Cara menambah"
+    >
+      <button
+        class="btn"
+        type="button"
+        :aria-pressed="!existing"
+        @click="existing = false"
+      >
+        Orang baru
+      </button>
+      <button
+        class="btn"
+        type="button"
+        :aria-pressed="existing"
+        @click="existing = true"
+      >
+        Sudah tercatat
+      </button>
+    </div>
+    <p
+      v-else-if="data"
+      class="muted small"
+    >
+      Orangnya sudah tercatat di keluarga lain? Buka profil pasangan atau orang tuanya di pohon ini, pilih “+ Tambah istri/suami” atau “+ Tambah anak”, lalu “Sudah tercatat”.
+    </p>
+    <LinkPersonForm
+      v-if="data && hasRelation && existing"
+      :gender="initial.gender"
+      :exclude-ids="relatedIds"
+      :on-save="linkExisting"
+    />
     <PersonForm
-      v-if="data"
+      v-else-if="data"
       :key="String(route.fullPath)"
       :persons="persons"
       :initial="initial"
@@ -77,17 +112,43 @@ const backTo = computed(() => {
   return ref ? `/k/${slug.value}/orang/${ref}` : `/k/${slug.value}`
 })
 
+/** Who the person is linked to: the same fields for a new person and for someone already recorded. */
+const relation = computed(() => ({
+  spouseOfId: spouse.value?.id ?? null,
+  childOfId: parentGender.value ? child.value!.id : null,
+}))
+const existing = ref(false)
+const relatedIds = computed(() => [relation.value.spouseOfId, relation.value.childOfId, q('fatherId'), q('motherId')].filter(id => id !== null))
+const hasRelation = computed(() => relatedIds.value.length > 0)
+
+/** Opens the right profile after saving; after "+ Tambah ayah/ibu" the child, so the other parent is one tap away. */
+async function finish(personId: string) {
+  await refresh()
+  await navigateTo(`/k/${slug.value}/orang/${relation.value.childOfId ?? personId}`)
+}
+
+/** Links someone already recorded, in this family or another one. */
+async function linkExisting(personId: string) {
+  await $fetch(`/api/v1/families/${slug.value}/links`, {
+    method: 'POST',
+    body: { personId, ...relation.value, fatherId: q('fatherId'), motherId: q('motherId') },
+  })
+  await finish(personId)
+}
+
+/** Creates a new person with the relation. */
 async function save(body: Record<string, unknown>) {
   const res = await $fetch<{ data: { id: string } }>(`/api/v1/families/${slug.value}/persons`, {
     method: 'POST',
-    body: { ...body, spouseOfId: spouse.value?.id ?? null, childOfId: parentGender.value ? child.value!.id : null },
+    body: { ...body, ...relation.value },
   })
-  await refresh()
-  // After "+ Tambah ayah/ibu", return to the child so the other parent is one tap away.
-  await navigateTo(`/k/${slug.value}/orang/${parentGender.value ? child.value!.id : res.data.id}`)
+  await finish(res.data.id)
 }
 </script>
 
 <style scoped>
+.modes { margin: 12px 0 16px; }
+.modes .btn { flex: 1; }
+.modes [aria-pressed=true] { background: var(--accent); color: var(--accent-text); }
 .back { display: inline-flex; min-height: 44px; align-items: center; text-decoration: none; color: var(--text-muted); }
 </style>

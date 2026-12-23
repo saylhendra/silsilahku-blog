@@ -8,6 +8,7 @@ export default defineEventHandler(async (event) => {
   const user = await requireMember(event)
   const id = requireUuidParam(event, 'id')
   const person = await findActivePerson(useDb(), id)
+  await requirePersonAccess(useDb(), user, person.familyId, [id])
   const created = await addPhotoFromUpload(event, {
     familyId: person.familyId,
     personId: person.id,

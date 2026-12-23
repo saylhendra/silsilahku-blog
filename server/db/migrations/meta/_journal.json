@@ -22,6 +22,20 @@
       "when": 1796177089989,
       "tag": "0002_photos",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796177089990,
+      "tag": "0003_family_trees",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796177089991,
+      "tag": "0004_tree_access",
+      "breakpoints": true
     }
   ]
 }

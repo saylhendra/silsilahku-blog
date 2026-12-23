@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { familySlug } from '../utils/slug'
 
 const isoDate = z
   .string()
@@ -60,6 +61,17 @@ export const personCreateSchema = personBaseSchema
   })
   .superRefine(checkDates)
 
+/** Links someone already recorded (in any family) as the spouse, child or parent of people in a tree. */
+export const personLinkSchema = z
+  .object({ personId: z.uuid(), spouseOfId: optionalId, childOfId: optionalId, fatherId: optionalId, motherId: optionalId })
+  .refine(v => [v.spouseOfId, v.childOfId, v.fatherId, v.motherId].some(Boolean), { message: 'Pilih hubungannya', path: ['personId'] })
+  .refine(v => ![v.spouseOfId, v.childOfId, v.fatherId, v.motherId].includes(v.personId), { message: 'Tidak bisa dihubungkan dengan dirinya sendiri', path: ['personId'] })
+
+export const peopleQuerySchema = z.object({
+  q: z.string().trim().min(2, 'Ketik minimal 2 huruf').max(60),
+  gender: z.enum(['L', 'P']).optional(),
+})
+
 // No defaults here: a field left out of a PATCH must stay unchanged.
 export const personUpdateSchema = personBaseSchema
   .extend({ isDeceased: z.boolean().optional() })
@@ -68,6 +80,25 @@ export const personUpdateSchema = personBaseSchema
 
 /** Validates the merged record (stored values + patch) on the server. */
 export const personRecordSchema = personBaseSchema.superRefine(checkDates)
+
+const treeName = z.string().trim().max(120).refine(v => familySlug(v).length >= 3, 'Nama pohon minimal 3 huruf atau angka')
+
+/** A new tree: from an existing person (shares that family's people) or from a new root person (a separate family). */
+export const familyCreateSchema = z
+  .object({
+    name: treeName,
+    rootPersonId: optionalId,
+    root: personBaseSchema.pick({ fullName: true, nickname: true, gender: true }).optional(),
+  })
+  .refine(v => !!v.rootPersonId !== !!v.root, { message: 'Pilih satu leluhur utama', path: ['rootPersonId'] })
+
+/** Changes to a tree. Renaming keeps the link, so shared links stay valid. */
+export const familyUpdateSchema = z
+  .object({ name: treeName.optional(), rootPersonId: z.uuid().optional() })
+  .refine(v => v.name !== undefined || v.rootPersonId !== undefined, { message: 'Tidak ada perubahan', path: ['name'] })
+
+/** The full list of trees a member may see in detail and edit. */
+export const memberFamiliesSchema = z.object({ familyIds: z.array(z.uuid()).max(200) })
 
 export const marriageCreateSchema = z
   .object({
@@ -97,11 +128,15 @@ export const registerSchema = z.object({
   password: z.string().min(10, 'Kata sandi minimal 10 karakter').max(200),
 })
 
-export const inviteCreateSchema = z.object({
-  role: z.enum(['admin', 'member']).default('member'),
-  note: optionalText(120),
-  expiresInDays: z.number().int().min(1).max(30).default(7),
-})
+export const inviteCreateSchema = z
+  .object({
+    role: z.enum(['admin', 'member']).default('member'),
+    // The tree a member gets access to. Admins have access to every tree.
+    familyId: optionalId,
+    note: optionalText(120),
+    expiresInDays: z.number().int().min(1).max(30).default(7),
+  })
+  .refine(v => v.role === 'admin' || !!v.familyId, { message: 'Pilih pohon keluarga untuk anggota ini', path: ['familyId'] })
 
 export const searchQuerySchema = z.object({
   q: z.string().trim().max(60).default(''),
