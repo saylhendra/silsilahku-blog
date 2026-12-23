@@ -8,7 +8,7 @@
       <p>{{ error.statusCode === 404 ? 'Keluarga tidak ditemukan.' : 'Data keluarga belum bisa dimuat.' }}</p>
       <NuxtLink
         v-if="error.statusCode === 404"
-        to="/"
+        to="/?pilih"
         class="btn"
       >Pilih keluarga</NuxtLink>
       <button
@@ -21,6 +21,10 @@
       </button>
     </div>
     <template v-else-if="data">
+      <NuxtLink
+        to="/?pilih"
+        class="change-family small"
+      >⇄ Ganti keluarga</NuxtLink>
       <header class="family-head">
         <div class="head-copy">
           <span class="eyebrow">Silsilah keluarga</span>
@@ -29,14 +33,18 @@
             {{ data.family.description }}
           </p>
           <p class="family-stats">
-            {{ persons.length }} profil tercatat <span v-if="maxGeneration"> · {{ maxGeneration }} generasi</span>
+            {{ people.length }} profil tercatat <span v-if="maxGeneration"> · {{ maxGeneration }} generasi</span>
           </p>
         </div>
       </header>
+      <FamilyTreeSwitcher
+        :trees="data.trees"
+        :slug="slug"
+      />
       <FamilyArchiveSummary
         :slug="slug"
         :root-person-id="data.family.rootPersonId"
-        :persons="persons"
+        :persons="people"
         :marriages="data.marriages"
       />
 
@@ -208,7 +216,7 @@
         </p>
       </section>
       <NuxtLink
-        v-if="loggedIn"
+        v-if="data.detailed"
         :to="`/k/${slug}/tambah`"
         class="btn btn-primary more"
       >+ Tambah anggota</NuxtLink>
@@ -227,8 +235,7 @@ import type { TreeNode } from '#shared/utils/tree'
 
 const route = useRoute()
 const slug = computed(() => String(route.params.slug))
-const { loggedIn } = useUserSession()
-const { data, error, refresh, persons, byId, tree } = useFamily(slug)
+const { data, error, refresh, people, byId, tree } = useFamily(slug)
 definePageMeta({ key: route => String(route.params.slug) })
 const query = useState(`member-query-${slug.value}`, () => '')
 const directory = useState(`member-directory-${slug.value}`, () => false)
@@ -270,7 +277,7 @@ const stats = computed(() => {
   return { max, inTree }
 })
 const maxGeneration = computed(() => stats.value.max)
-const unlinked = computed(() => persons.value.filter(p => !stats.value.inTree.has(p.id)))
+const unlinked = computed(() => people.value.filter(p => !stats.value.inTree.has(p.id)))
 
 function expandAll() {
   expansion.value = setAll(true)
@@ -281,7 +288,7 @@ function collapseAll() {
 
 const results = computed(() => {
   const q = query.value.trim().toLowerCase()
-  return persons.value
+  return people.value
     .filter(p => p.fullName.toLowerCase().includes(q) || p.nickname?.toLowerCase().includes(q))
     .sort((a, b) => a.fullName.localeCompare(b.fullName, 'id'))
 })

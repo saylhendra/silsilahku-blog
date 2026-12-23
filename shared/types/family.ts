@@ -45,14 +45,34 @@ export interface PrivateMarriage extends PublicMarriage {
 
 export type MarriageView = PublicMarriage | PrivateMarriage
 
+/** One tree over a set of people. Several trees can share the same people, each from its own root. */
+export interface FamilyTreeRef {
+  slug: string
+  name: string
+  rootPersonId: string | null
+  /** True for the tree that owns the people; false for a tree that shows them from another root. */
+  isMain: boolean
+}
+
+/** A search hit when choosing someone already recorded: enough to tell people with the same name apart. */
+export interface PersonMatch {
+  person: PublicPerson
+  fatherName: string | null
+  /** Names of the trees that show this person. */
+  trees: string[]
+}
+
 export interface FamilyPayload {
   family: { id: string, slug: string, name: string, description: string | null, rootPersonId: string | null }
   persons: PersonView[]
   marriages: MarriageView[]
-  /** True when the caller is logged in and receives private fields. */
+  /** All trees over these people, this one included; the main tree first. */
+  trees: FamilyTreeRef[]
+  /** True when the caller may see and edit this tree. Private fields are decided per person (isPrivatePerson). */
   detailed: boolean
 }
 
+/** True when the caller received the private fields of a person, which also means they may edit that person. */
 export function isPrivatePerson(p: PersonView): p is PrivatePerson {
   return 'updatedAt' in p
 }

@@ -23,11 +23,12 @@ export default defineEventHandler(async (event) => {
     }
     await assertValidParents(tx, { familyId: current.familyId, personId: id, fatherId: merged.data.fatherId, motherId: merged.data.motherId })
 
-    const [row] = await tx
+    const newParents = [patch.fatherId, patch.motherId].filter(p => p !== current.fatherId && p !== current.motherId)
+    const row = await withAccessGuard(tx, user, current.familyId, [id, ...newParents], async () => (await tx
       .update(schema.persons)
       .set({ ...patch, updatedBy: user.id, updatedAt: new Date() })
       .where(eq(schema.persons.id, id))
-      .returning()
+      .returning())[0])
     await writeAudit(tx, { userId: user.id, entity: 'person', entityId: id, action: 'update', before: auditSnapshot(current), after: auditSnapshot(row!) })
     return row!
   })

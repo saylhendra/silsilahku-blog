@@ -16,7 +16,9 @@ export default defineEventHandler(async (event) => {
   if (photo.personId) {
     const person = await findActivePerson(db, photo.personId)
     if (person.familyId !== photo.familyId) throw notFound()
+    await requirePersonAccess(db, user, person.familyId, [person.id])
   }
+  else await requireTreeAccess(db, user, photo.familyId)
 
   const deleted = await db.transaction(async (tx) => {
     const [row] = await tx.delete(photos)

@@ -1,43 +1,11 @@
-import { execFileSync } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import { beforeAll, describe, expect, it } from 'vitest'
 import type { FamilyPayload, PrivatePerson } from '../../shared/types/family'
+import { BASE, createClient, createInvite, SLUG } from './harness'
 
-// Runs against the local dev server and the dummy seed only. Never point it at production.
-const BASE = process.env.E2E_BASE_URL ?? 'http://localhost:3000'
-const SLUG = 'keluarga-contoh'
-if (!/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(BASE)) throw new Error('E2E runs against localhost only')
-
-let cookie = ''
 const email = `e2e-${randomUUID().slice(0, 8)}@example.test`
 const password = `e2e-${randomUUID()}`
-
-async function call(path: string, init: RequestInit & { json?: unknown, auth?: boolean, origin?: string | null } = {}) {
-  const headers = new Headers(init.headers)
-  if (init.origin !== null) headers.set('Origin', init.origin ?? BASE)
-  if (init.auth !== false && cookie) headers.set('Cookie', cookie)
-  let body = init.body
-  if (init.json !== undefined) {
-    headers.set('Content-Type', 'application/json')
-    body = JSON.stringify(init.json)
-  }
-  const res = await fetch(`${BASE}${path}`, { ...init, headers, body, redirect: 'manual' })
-  const setCookie = res.headers.get('set-cookie')
-  if (init.auth !== false && setCookie?.startsWith('nuxt-auth-session=')) cookie = setCookie.split(';')[0]!
-  const text = await res.text()
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- test harness parses arbitrary JSON responses
-  let data: any = text
-  try {
-    data = JSON.parse(text)
-  }
-  catch { /* html */ }
-  return { status: res.status, data, headers: res.headers }
-}
-
-function createInvite(role: 'admin' | 'member') {
-  const out = execFileSync('node', ['scripts/create-invite.mjs', '--role', role, '--note', 'e2e'], { encoding: 'utf8' })
-  return out.trim().split('\n').at(-1)!.replace(/.*token=/, '')
-}
+const call = createClient()
 
 const anon = { auth: false } as const
 let fam: FamilyPayload
@@ -161,6 +129,47 @@ describe('invite and member flows', () => {
     expect(names.filter(n => ['Ayah Kedua E2E', 'Tanpa Anak E2E', 'Lingkar E2E'].includes(n))).toEqual([])
     // Only members may link parents.
     expect((await call(`/api/v1/families/${SLUG}/persons`, { method: 'POST', json: { fullName: 'Anon', gender: 'L', childOfId: inLaw }, auth: false })).status).toBe(401)
+  })
+
+  it('starts another tree from an in-law family, moves its root up and keeps the people shared', async () => {
+    const post = (path: string, json: unknown, opts = {}) => call(path, { method: 'POST', json, ...opts })
+    const tag = randomUUID().slice(0, 8)
+    const person = async (json: object) => (await post(`/api/v1/families/${SLUG}/persons`, json)).data.data.id as string
+    const daughter = await person({ fullName: 'Putri Pohon E2E', gender: 'P', fatherId: fam.family.rootPersonId })
+    const husband = await person({ fullName: 'Menantu Pohon E2E', gender: 'L', spouseOfId: daughter })
+    const father = await person({ fullName: 'Besan Pohon E2E', gender: 'L', childOfId: husband })
+
+    const body = { name: `Bani E2E ${tag}`, rootPersonId: father }
+    expect((await post('/api/v1/families', body, anon)).status).toBe(401)
+    const created = await post('/api/v1/families', body)
+    expect(created.status).toBe(201)
+    const slug = created.data.data.slug
+    expect(slug).toBe(`bani-e2e-${tag}`)
+    // One tree per root, one tree per link name.
+    expect((await post('/api/v1/families', { ...body, name: `Lain ${tag}` })).status).toBe(409)
+    expect((await post('/api/v1/families', { ...body, rootPersonId: husband })).status).toBe(409)
+
+    // Adding through the new tree lands in the shared people, visible from both trees.
+    const elder = (await post(`/api/v1/families/${slug}/persons`, { fullName: 'Leluhur Pohon E2E', gender: 'L', childOfId: father })).data.data.id
+    expect((await call(`/api/v1/families/${slug}`, { method: 'PATCH', json: { rootPersonId: elder } })).status).toBe(200)
+    const tree = (await call(`/api/v1/families/${slug}`)).data as FamilyPayload
+    const main = (await call(`/api/v1/families/${SLUG}`)).data as FamilyPayload
+    expect(tree.family.rootPersonId).toBe(elder)
+    expect(tree.persons.length).toBe(main.persons.length)
+    expect(main.family.rootPersonId).toBe(fam.family.rootPersonId)
+    expect(main.trees[0]).toMatchObject({ slug: SLUG, isMain: true })
+    expect(main.trees).toContainEqual({ slug, name: body.name, rootPersonId: elder, isMain: false })
+    expect((await call(`/api/v1/persons/${elder}`, { method: 'DELETE' })).status).toBe(422)
+    // elder, father, husband, daughter and the daughter's father.
+    const listed = (await call('/api/v1/families', anon)).data.data.find((f: { slug: string }) => f.slug === slug)
+    expect(listed.members).toBe(5)
+
+    // A separate family has its own people, and its root cannot come from another family.
+    const separate = await post('/api/v1/families', { name: `Terpisah ${tag}`, root: { fullName: 'Leluhur Terpisah E2E', gender: 'P' } })
+    expect(separate.status).toBe(201)
+    const other = (await call(`/api/v1/families/${separate.data.data.slug}`)).data as FamilyPayload
+    expect(other.persons.map(x => x.id)).toEqual([other.family.rootPersonId])
+    expect((await call(`/api/v1/families/${separate.data.data.slug}`, { method: 'PATCH', json: { rootPersonId: husband } })).status).toBe(422)
   })
 
   it('accepts real images only and serves them to members', async () => {

@@ -89,7 +89,8 @@
         v-else
         class="alert alert-info small"
       >
-        <NuxtLink :to="{ path: '/masuk', query: { redirect: route.fullPath } }">Masuk</NuxtLink> untuk melihat tanggal lahir dan catatan.
+        <span v-if="loggedIn">Tanggal lahir dan catatan hanya terlihat oleh anggota pohon keluarga orang ini. Minta akses ke admin.</span>
+        <span v-else><NuxtLink :to="{ path: '/masuk', query: { redirect: route.fullPath } }">Masuk</NuxtLink> untuk melihat tanggal lahir dan catatan.</span>
       </p>
 
       <h2>Orang tua</h2>
@@ -177,7 +178,7 @@
             Belum ada anak tercatat.
           </p>
           <NuxtLink
-            v-if="loggedIn && u.spouse"
+            v-if="detail && u.spouse"
             class="btn add-child"
             :to="{ path: `/k/${slug}/tambah`, query: person.gender === 'L' ? { fatherId: person.id, motherId: u.spouse.id } : { fatherId: u.spouse.id, motherId: person.id } }"
           >
@@ -210,31 +211,19 @@
         </ul>
       </template>
 
-      <section
-        v-if="loggedIn"
-        class="actions"
-      >
-        <h2>Kelola</h2>
-        <div class="btn-row">
-          <NuxtLink
-            class="btn"
-            :to="`/k/${slug}/orang/${person.id}/ubah`"
-          >Ubah data</NuxtLink>
-          <NuxtLink
-            class="btn"
-            :to="{ path: `/k/${slug}/tambah`, query: { spouseOf: person.id, gender: person.gender === 'L' ? 'P' : 'L' } }"
-          >
-            + Tambah {{ person.gender === 'L' ? 'istri' : 'suami' }}
-          </NuxtLink>
-          <NuxtLink
-            v-if="!node?.unions.length"
-            class="btn"
-            :to="{ path: `/k/${slug}/tambah`, query: person.gender === 'L' ? { fatherId: person.id } : { motherId: person.id } }"
-          >
-            + Tambah anak
-          </NuxtLink>
-        </div>
-      </section>
+      <template v-if="data">
+        <PersonTrees
+          :person="person"
+          :family="data"
+        />
+        <PersonActions
+          v-if="detail"
+          :person="person"
+          :family="data"
+          :has-unions="!!node?.unions.length"
+          :refresh="refresh"
+        />
+      </template>
     </template>
     <LoadingSkeleton
       v-else
@@ -249,8 +238,8 @@ import { isPrivatePerson, type PrivateMarriage } from '#shared/types/family'
 const route = useRoute()
 const slug = computed(() => String(route.params.slug))
 const id = computed(() => String(route.params.id))
-const { loggedIn } = useUserSession()
-const { data, error, persons, byId } = useFamily(slug)
+const { loggedIn, user } = useUserSession()
+const { data, error, persons, byId, refresh } = useFamily(slug)
 
 const person = computed(() => byId.value.get(id.value) ?? null)
 const { urls: extraUrls } = usePhotoList(() => `/api/v1/persons/${id.value}/photos`)
@@ -260,13 +249,13 @@ const father = computed(() => (person.value?.fatherId ? byId.value.get(person.va
 const mother = computed(() => (person.value?.motherId ? byId.value.get(person.value.motherId) : undefined))
 const node = computed(() => (person.value ? buildDescendantTree(person.value.id, persons.value, data.value?.marriages ?? [], 1) : null))
 const siblings = computed(() => (person.value ? siblingsOf(person.value, persons.value) : { full: [], half: [] }))
-// Shortcut for an empty parent slot: members only, descendants and their spouses only (one level out).
-const canAddParent = computed(() => loggedIn.value && !!person.value
-  && canAddParentTo(person.value.id, data.value?.family.rootPersonId ?? null, byId.value, data.value?.marriages ?? []))
-const generation = computed(() => {
-  const root = data.value?.family.rootPersonId
-  return root && person.value ? generationOf(person.value.id, root, byId.value) : null
-})
+// Shortcut for an empty parent slot: members of the tree only, descendants and their spouses only (one level out).
+// Admins also get it on the root, because they can then make the older ancestor the new root.
+const rootId = computed(() => data.value?.family.rootPersonId ?? null)
+const canAddParent = computed(() => !!detail.value && !!person.value && (person.value.id === rootId.value
+  ? user.value?.role === 'admin'
+  : canAddParentTo(person.value.id, rootId.value, byId.value, data.value?.marriages ?? [])))
+const generation = computed(() => (rootId.value && person.value ? generationOf(person.value.id, rootId.value, byId.value) : null))
 
 useHead(() => ({ title: person.value ? `${person.value.fullName} · Silsilahku` : 'Silsilahku' }))
 
@@ -306,5 +295,4 @@ function formatDate(d: string | null) {
 .spouse-link:hover strong { text-decoration: underline; }
 .spouse-text { display: grid; min-width: 0; overflow-wrap: anywhere; }
 .add-child { margin-top: 8px; }
-.actions { margin-top: 8px; }
 </style>

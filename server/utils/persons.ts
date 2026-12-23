@@ -55,10 +55,21 @@ export function auditSnapshot(row: PersonRow) {
   return { ...rest, hasPhoto: !!photoPath }
 }
 
-export async function findFamilyBySlug(db: Db, slug: string) {
+/**
+ * Finds a tree by its link name.
+ * @returns The family row plus `peopleId`: the family that owns its people (itself, or the one it shares).
+ * Use `peopleId` for persons and marriages, `id` for the tree itself and its gallery.
+ */
+export async function findFamilyBySlug(db: Db | Tx, slug: string) {
   const [family] = await db.select().from(schema.families).where(eq(schema.families.slug, slug)).limit(1)
   if (!family) throw createError({ status: 404, message: 'Keluarga tidak ditemukan' })
-  return family
+  return { ...family, peopleId: family.peopleFamilyId ?? family.id }
+}
+
+/** Refuses a root that is already the root of a tree (one tree per root). */
+export async function assertRootIsFree(db: Db | Tx, personId: string) {
+  const [taken] = await db.select({ name: schema.families.name }).from(schema.families).where(eq(schema.families.rootPersonId, personId)).limit(1)
+  if (taken) throw createError({ status: 409, message: `Orang ini sudah menjadi leluhur utama ${taken.name}` })
 }
 
 export async function findActivePerson(db: Db | Tx, id: string) {

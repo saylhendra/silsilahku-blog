@@ -8,6 +8,7 @@ import {
   jsonb,
   pgEnum,
   pgTable,
+  primaryKey,
   smallint,
   text,
   timestamp,
@@ -32,8 +33,14 @@ export const families = pgTable('families', {
   description: text('description'),
   // The ancestor at the top of the tree. Set after the root person exists.
   rootPersonId: uuid('root_person_id').references((): AnyPgColumn => persons.id, { onDelete: 'set null' }),
+  // Null: this tree has its own people. Set: the tree shows the people of that family from another root (never chained).
+  peopleFamilyId: uuid('people_family_id').references((): AnyPgColumn => families.id, { onDelete: 'cascade' }),
   ...timestamps,
-})
+}, t => [
+  uniqueIndex('families_root_uq').on(t.rootPersonId),
+  index('families_people_idx').on(t.peopleFamilyId),
+  check('families_not_own_people', sql`${t.peopleFamilyId} is null or ${t.peopleFamilyId} <> ${t.id}`),
+])
 
 export const persons = pgTable(
   'persons',
@@ -102,11 +109,24 @@ export const users = pgTable('users', {
   ...timestamps,
 })
 
+// The trees a member may see in detail and edit. Admins have access to every tree and need no rows here.
+export const familyMembers = pgTable(
+  'family_members',
+  {
+    userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    familyId: uuid('family_id').notNull().references(() => families.id, { onDelete: 'cascade' }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  t => [primaryKey({ columns: [t.userId, t.familyId] }), index('family_members_family_idx').on(t.familyId)],
+)
+
 export const invites = pgTable('invites', {
   id: uuid('id').primaryKey().defaultRandom(),
   // SHA-256 of the token. The raw token is shown once and never stored.
   tokenHash: varchar('token_hash', { length: 64 }).notNull().unique(),
   role: userRoleEnum('role').notNull().default('member'),
+  // The tree a new member gets access to. Null for admins, or when the tree was deleted.
+  familyId: uuid('family_id').references(() => families.id, { onDelete: 'set null' }),
   note: varchar('note', { length: 120 }),
   createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
   expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),

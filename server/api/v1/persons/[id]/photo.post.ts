@@ -11,6 +11,8 @@ export default defineEventHandler(async (event) => {
   const db = useDb()
   const current = await findActivePerson(db, id)
 
+  await requirePersonAccess(db, user, current.familyId, [id])
+
   const form = await readMultipartFormData(event)
   const file = form?.find(f => f.name === 'photo')
   if (!file?.data?.length) throw createError({ status: 422, message: 'Pilih foto terlebih dahulu' })

@@ -9,7 +9,7 @@
       v-if="data && !person"
       class="alert"
     >
-      Anggota keluarga tidak ditemukan.
+      Anggota tidak ditemukan, atau bukan bagian dari pohon keluarga Anda.
     </p>
 
     <template v-else-if="person">

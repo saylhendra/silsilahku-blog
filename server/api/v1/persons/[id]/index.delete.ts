@@ -8,8 +8,8 @@ export default defineEventHandler(async (event) => {
 
   await db.transaction(async (tx) => {
     const current = await findActivePerson(tx, id)
-    const [family] = await tx.select({ rootPersonId: schema.families.rootPersonId }).from(schema.families).where(eq(schema.families.id, current.familyId))
-    if (family?.rootPersonId === id) throw createError({ status: 422, message: 'Leluhur utama tidak bisa dihapus' })
+    const [rootOf] = await tx.select({ id: schema.families.id }).from(schema.families).where(eq(schema.families.rootPersonId, id)).limit(1)
+    if (rootOf) throw createError({ status: 422, message: 'Leluhur utama tidak bisa dihapus' })
     // Record the links we clear, so an admin can restore them from the audit log.
     const children = await tx.select({ id: schema.persons.id, fatherId: schema.persons.fatherId, motherId: schema.persons.motherId })
       .from(schema.persons).where(or(eq(schema.persons.fatherId, id), eq(schema.persons.motherId, id)))
