@@ -37,7 +37,7 @@ export const PERSON_PHOTO_MAX_TOTAL = 5
 /** Max extra photos per person: the main profile photo counts as 1 of PERSON_PHOTO_MAX_TOTAL. */
 export const PERSON_EXTRA_PHOTO_MAX = PERSON_PHOTO_MAX_TOTAL - 1
 /** Max photos in a family gallery. */
-export const FAMILY_GALLERY_MAX = 5
+export const FAMILY_GALLERY_MAX = 50
 
 /**
  * How many more photos fit under a limit. Never negative.
@@ -60,4 +60,14 @@ export function photoSlotsLeft(count: number, max: number): number {
  */
 export function galleryPhotoUrl(id: string): string {
   return `/api/v1/photos/${encodeURIComponent(id)}`
+}
+
+/**
+ * Positions of the photos next to the one on screen, so they can be loaded before the visitor slides to them.
+ * @param index The photo on screen (0-based).
+ * @param length The number of photos in the list.
+ * @returns The next position, then the previous one; positions outside the list are left out.
+ */
+export function neighbourIndexes(index: number, length: number): number[] {
+  return [index + 1, index - 1].filter(i => i >= 0 && i < length)
 }

@@ -1,8 +1,10 @@
 import { eq } from 'drizzle-orm'
+import { photoCacheControl } from '../../../utils/pure/photo-cache'
 
 /**
  * Serves a gallery photo (person extra or family gallery). Public (D3), same headers as the
- * main profile photo: not indexed, `private` caching. Photos of a soft-deleted person are hidden.
+ * main profile photo: not indexed, `private` caching. An id always means the same image, so the
+ * visitor's browser may keep it for a long time. Photos of a soft-deleted person are hidden.
  * Only the stored file name (basename, known image type) is read.
  */
 export default defineEventHandler(async (event) => {
@@ -20,7 +22,7 @@ export default defineEventHandler(async (event) => {
   if (!file) throw notFound
 
   setHeader(event, 'Content-Type', file.mime)
-  setHeader(event, 'Cache-Control', 'private, max-age=3600')
+  setHeader(event, 'Cache-Control', photoCacheControl(true))
   setHeader(event, 'X-Robots-Tag', 'noindex, noimageindex')
   return file.data
 })

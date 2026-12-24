@@ -181,7 +181,14 @@ describe('invite and member flows', () => {
     }
     expect((await upload(new Uint8Array([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0, 0]))).status).toBe(200)
     expect((await upload(new TextEncoder().encode('<svg onload=alert(1)>'))).status).toBe(415)
-    expect((await call(`/api/v1/persons/${id}/photo`)).status).toBe(200)
+    const plain = await call(`/api/v1/persons/${id}/photo`)
+    expect(plain.status).toBe(200)
+    // Only the current version may be kept for long; a plain or old URL can show a new photo later.
+    const cacheOf = async (v: string) => (await call(`/api/v1/persons/${id}/photo?v=${v}`)).headers.get('cache-control')
+    const { photoVersion } = (await call(`/api/v1/families/${SLUG}`)).data.persons.find((p: { id: string }) => p.id === id)
+    expect(plain.headers.get('cache-control')).toBe('private, max-age=3600')
+    expect(await cacheOf('000000000000')).toBe('private, max-age=3600')
+    expect(await cacheOf(photoVersion)).toBe('private, max-age=2592000, immutable')
   })
 
   it('paginates search and the audit log with cursors', async () => {

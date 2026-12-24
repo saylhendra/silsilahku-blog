@@ -72,6 +72,7 @@
 
 <script setup lang="ts">
 import type { LightboxItem } from '#shared/types/photo'
+import { neighbourIndexes } from '#shared/utils/photo'
 
 /**
  * Either a single photo (`url` + `name`, the original API) or a list (`items`) to slide through.
@@ -186,6 +187,12 @@ function onDialogClick(event: MouseEvent) {
   }
   if (el && event.target === el && pressedOnBackdrop) close()
 }
+
+/** Loads the next and previous photo into the browser cache while one is on screen, so sliding shows them at once. */
+watch([isOpen, current], () => {
+  if (!isOpen.value) return
+  for (const i of neighbourIndexes(index.value, list.value.length)) new Image().src = list.value[i]!.url
+}, { flush: 'post' }) // after render, so the photo on screen is requested first
 
 onBeforeUnmount(close)
 defineExpose({ open, close })
