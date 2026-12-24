@@ -61,3 +61,13 @@ export function photoSlotsLeft(count: number, max: number): number {
 export function galleryPhotoUrl(id: string): string {
   return `/api/v1/photos/${encodeURIComponent(id)}`
 }
+
+/**
+ * Positions of the photos next to the one on screen, so they can be loaded before the visitor slides to them.
+ * @param index The photo on screen (0-based).
+ * @param length The number of photos in the list.
+ * @returns The next position, then the previous one; positions outside the list are left out.
+ */
+export function neighbourIndexes(index: number, length: number): number[] {
+  return [index + 1, index - 1].filter(i => i >= 0 && i < length)
+}
