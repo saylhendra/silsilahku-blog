@@ -37,7 +37,7 @@ export const PERSON_PHOTO_MAX_TOTAL = 5
 /** Max extra photos per person: the main profile photo counts as 1 of PERSON_PHOTO_MAX_TOTAL. */
 export const PERSON_EXTRA_PHOTO_MAX = PERSON_PHOTO_MAX_TOTAL - 1
 /** Max photos in a family gallery. */
-export const FAMILY_GALLERY_MAX = 5
+export const FAMILY_GALLERY_MAX = 50
 
 /**
  * How many more photos fit under a limit. Never negative.

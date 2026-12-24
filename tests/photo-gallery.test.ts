@@ -8,10 +8,10 @@ import {
 } from '../shared/utils/photo'
 
 describe('gallery limits', () => {
-  it('counts the main profile photo as 1 of 5', () => {
+  it('allows 5 photos per person (main photo included) and 50 in the family gallery', () => {
     expect(PERSON_PHOTO_MAX_TOTAL).toBe(5)
     expect(PERSON_EXTRA_PHOTO_MAX).toBe(4)
-    expect(FAMILY_GALLERY_MAX).toBe(5)
+    expect(FAMILY_GALLERY_MAX).toBe(50)
   })
 })
 
