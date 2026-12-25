@@ -1,8 +1,12 @@
 import { and, count, eq, inArray, isNull } from 'drizzle-orm'
+import type { FamilySummary } from '#shared/types/family'
 import { peopleOfTree } from '#shared/utils/tree-scope'
 
-/** Lists the trees with their number of people. Trees that share people each count only their own part. */
-export default defineEventHandler(async () => {
+/**
+ * Lists the trees with their number of people and their ancestor (public fields only, D3).
+ * Trees that share people each count only their own part.
+ */
+export default defineEventHandler(async (): Promise<{ data: FamilySummary[] }> => {
   const db = useDb()
   const { families, persons, marriages } = schema
   const rows = await db
@@ -11,6 +15,12 @@ export default defineEventHandler(async () => {
     .leftJoin(persons, and(eq(persons.familyId, families.id), isNull(persons.deletedAt)))
     .groupBy(families.id)
     .orderBy(families.name)
+
+  const rootIds = rows.flatMap(r => r.rootPersonId ?? [])
+  const rootRows = rootIds.length
+    ? await db.select().from(persons).where(and(inArray(persons.id, rootIds), isNull(persons.deletedAt)))
+    : []
+  const roots = new Map(rootRows.map(r => [r.id, toFamilyRoot(r)]))
 
   const sharedIds = [...new Set(rows.flatMap(r => r.peopleFamilyId ?? []))]
   const [people, links] = sharedIds.length
@@ -28,5 +38,13 @@ export default defineEventHandler(async () => {
       .map(r => ({ slug: r.slug, name: r.name, rootPersonId: r.rootPersonId, isMain: !r.peopleFamilyId }))
     return peopleOfTree(row.slug, trees, people.filter(p => p.familyId === peopleId), links.filter(m => m.familyId === peopleId)).length
   }
-  return { data: rows.map(r => ({ id: r.id, slug: r.slug, name: r.name, members: members(r) })) }
+  return {
+    data: rows.map(r => ({
+      id: r.id,
+      slug: r.slug,
+      name: r.name,
+      members: members(r),
+      root: roots.get(r.rootPersonId ?? '') ?? null,
+    })),
+  }
 })

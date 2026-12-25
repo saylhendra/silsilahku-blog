@@ -31,6 +31,20 @@ export interface PrivatePerson extends PublicPerson {
 
 export type PersonView = PublicPerson | PrivatePerson
 
+/** The ancestor at the top of a tree, as shown in the family list. Public fields only. */
+export type FamilyRoot = Pick<PublicPerson, 'id' | 'fullName' | 'nickname' | 'gender' | 'isDeceased' | 'hasPhoto' | 'photoVersion'>
+
+/** One entry of the family list (`GET /api/v1/families`). */
+export interface FamilySummary {
+  id: string
+  slug: string
+  name: string
+  /** Number of people in this tree. */
+  members: number
+  /** Null when the tree has no root person yet. */
+  root: FamilyRoot | null
+}
+
 export interface PublicMarriage {
   id: string
   husbandId: string
