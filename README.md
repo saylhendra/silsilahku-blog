@@ -55,7 +55,7 @@ Notes:
 | Method | Path | Access |
 |---|---|---|
 | GET | `/api/health` | public |
-| GET | `/api/v1/families` | public |
+| GET | `/api/v1/families` (name, number of people, and name and photo of the ancestor) | public |
 | POST | `/api/v1/families` (`name` + `rootPersonId` of an existing person, or `name` + `root` for a new family; 409 when the link or root is taken) | admin |
 | PATCH | `/api/v1/families/:slug` (`name` and/or `rootPersonId`; the link stays the same) | admin |
 | DELETE | `/api/v1/families/:slug` (409 while it has gallery photos, other people of its own, or trees that share its people) | admin |

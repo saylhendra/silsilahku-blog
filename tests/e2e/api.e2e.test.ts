@@ -163,6 +163,9 @@ describe('invite and member flows', () => {
     // elder, father, husband, daughter and the daughter's father.
     const listed = (await call('/api/v1/families', anon)).data.data.find((f: { slug: string }) => f.slug === slug)
     expect(listed.members).toBe(5)
+    // The public list shows the ancestor by name and photo only: no dates, age, places or notes.
+    expect(listed.root.id).toBe(elder)
+    expect(Object.keys(listed.root).sort()).toEqual(['fullName', 'gender', 'hasPhoto', 'id', 'isDeceased', 'nickname', 'photoVersion'])
 
     // A separate family has its own people, and its root cannot come from another family.
     const separate = await post('/api/v1/families', { name: `Terpisah ${tag}`, root: { fullName: 'Leluhur Terpisah E2E', gender: 'P' } })

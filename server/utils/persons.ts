@@ -1,5 +1,5 @@
 import { and, eq, isNull, sql } from 'drizzle-orm'
-import type { MarriageView, PersonView, PrivateMarriage, PrivatePerson, PublicMarriage, PublicPerson } from '#shared/types/family'
+import type { FamilyRoot, MarriageView, PersonView, PrivateMarriage, PrivatePerson, PublicMarriage, PublicPerson } from '#shared/types/family'
 import type { Db } from './db'
 import { ageYears } from '#shared/utils/age'
 import { photoVersion } from './pure/photo-version'
@@ -40,6 +40,15 @@ export function toPersonView(row: PersonRow, detailed: boolean): PersonView {
     updatedAt: row.updatedAt.toISOString(),
   }
   return full
+}
+
+/**
+ * The ancestor of a tree for the public family list: name and photo only, no age, dates or links.
+ * @param row The person row from the database.
+ */
+export function toFamilyRoot(row: PersonRow): FamilyRoot {
+  const { id, fullName, nickname, gender, isDeceased, hasPhoto, photoVersion } = toPersonView(row, false)
+  return { id, fullName, nickname, gender, isDeceased, hasPhoto, photoVersion }
 }
 
 export function toMarriageView(row: MarriageRow, detailed: boolean): MarriageView {
